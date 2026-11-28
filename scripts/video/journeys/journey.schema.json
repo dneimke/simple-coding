@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Simple Coding Video Journey Manifest",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "format",
+    "url",
+    "hookNarration",
+    "outroNarration",
+    "steps"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Slug identifier used for artifacts/video/<id>/ output directory."
+    },
+    "title": {
+      "type": "string",
+      "description": "Branded header title displayed in the Remotion composition."
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "Secondary match or workflow context line in the header."
+    },
+    "format": {
+      "type": "string",
+      "enum": ["portrait", "landscape"],
+      "description": "portrait (390x844 -> 1080x1920) or landscape (1280x720 -> 1920x1080)."
+    },
+    "url": {
+      "type": "string",
+      "description": "App route relative to local static server root (e.g. /index.html#event-capture)."
+    },
+    "seedState": {
+      "type": "object",
+      "properties": {
+        "teams": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["code", "color"],
+            "properties": {
+              "code": { "type": "string" },
+              "name": { "type": "string" },
+              "color": { "type": "string" }
+            }
+          }
+        },
+        "quarter": { "type": "string" },
+        "clockSeconds": { "type": "number" },
+        "isRunning": { "type": "boolean" },
+        "activeZone": { "type": "string" },
+        "selectedTeam": { "type": "number" },
+        "events": { "type": "array", "items": { "type": "object" } },
+        "savedGames": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "hookNarration": { "type": "string" },
+    "hookCaption": { "type": "string" },
+    "outroNarration": { "type": "string" },
+    "outroCaption": { "type": "string" },
+    "outro": {
+      "type": "object",
+      "properties": {
+        "triggerSelector": { "type": "string" },
+        "focusSelector": { "type": "string" },
+        "expectedText": { "type": "string" },
+        "stepTitle": { "type": "string" },
+        "calloutBadge": { "type": "string" },
+        "caption": { "type": "string" },
+        "zoom": { "type": "number" },
+        "postHoldMs": { "type": "number" }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["selector", "stepTitle", "caption", "narration", "zoom", "postHoldMs"],
+        "properties": {
+          "selector": { "type": "string" },
+          "stepTitle": { "type": "string" },
+          "calloutBadge": { "type": "string" },
+          "caption": { "type": "string" },
+          "narration": { "type": "string" },
+          "zoom": { "type": "number" },
+          "preClickHoldMs": { "type": "number" },
+          "postHoldMs": { "type": "number" },
+          "keepHighlightAfterClick": { "type": "boolean" },
+          "waitForSelectorAfter": { "type": "string" }
+        }
+      }
+    }
+  }
+}

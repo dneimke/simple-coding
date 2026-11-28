@@ -38,4 +38,22 @@ describe('renderRecentEvents', () => {
         renderRecentEvents(container, makeEvents(5), { limit: 2 });
         expect(container.querySelectorAll('li')).toHaveLength(2);
     });
+
+    test('formats compound modifier labels and active pitch zone without duplicating zoned stems', () => {
+        renderRecentEvents(container, [
+            { event: 'FIRE BS4', zone: '4', timeMs: 10000 },
+            {
+                event: 'FIRE SHOT',
+                zone: '4',
+                labels: [{ group: 'Outcome', text: 'Goal' }],
+                timeMs: 25000
+            }
+        ]);
+
+        const titles = [...container.querySelectorAll('li span.font-semibold')].map(el => el.textContent);
+        expect(titles).toEqual([
+            'FIRE SHOT — Goal (Zone 4)',
+            'FIRE BS4'
+        ]);
+    });
 });

@@ -1,4 +1,4 @@
-import { resolveEventName } from './zoneUtils.js';
+import { resolveEventName, zoneForTeam } from './zoneUtils.js';
 import { formatTime } from './formatUtils.js';
 
 /**
@@ -56,6 +56,7 @@ export function createCaptureEventPayload(button, options = {}) {
     const timeMs = Number(elapsedTime) || 0;
     const isPC = isPenaltyCornerButton(button);
     const teamCode = getButtonTeamCode(ds.teamSlot, teams);
+    const resolvedZone = zone && zones ? zoneForTeam(zone, ds.teamSlot ?? 1, zones) : null;
 
     return {
         id: `pc-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -64,6 +65,7 @@ export function createCaptureEventPayload(button, options = {}) {
         timestamp: formatTime(timeMs),
         eventCode: isPC ? 'PC' : (ds.baseEvent || ds.event || eventName),
         team: teamCode,
+        ...(resolvedZone ? { zone: resolvedZone } : {}),
         leadTime: isPC ? 10 : (clip.lead ?? 10),
         lagTime: isPC ? 15 : (clip.lag ?? 15),
         ...clip

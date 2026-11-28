@@ -51,6 +51,8 @@ reports/
 
 # Exported video clips and highlight reels
 out/
+artifacts/
+test-results/
 
 
 # Generated sequence spike outputs

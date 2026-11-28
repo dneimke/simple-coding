@@ -1,5 +1,21 @@
 import { formatTime } from '../utils/formatUtils.js';
 
+function formatRecentEventDisplay(event) {
+    const base = String(event?.event ?? '');
+    const labelText = Array.isArray(event?.labels)
+        ? event.labels.map(l => l?.text).filter(Boolean).join(' · ')
+        : '';
+    const rawZone = event?.zone ? String(event.zone).trim() : '';
+    const hasEmbeddedZone = rawZone && base.endsWith(rawZone);
+    const zoneSuffix = rawZone && !hasEmbeddedZone ? `(Zone ${rawZone})` : '';
+
+    let display = labelText ? `${base} — ${labelText}` : base;
+    if (zoneSuffix) {
+        display = `${display} ${zoneSuffix}`;
+    }
+    return display;
+}
+
 /**
  * Render the most recent events, newest first, each with a Delete button
  * @param {HTMLElement} container - Element to render into
@@ -26,19 +42,19 @@ export function renderRecentEvents(container, events, { limit = 10 } = {}) {
         const event = events[index];
 
         const row = document.createElement('li');
-        row.className = 'flex items-center gap-3 px-3 py-2';
+        row.className = 'flex items-center gap-2.5 px-3 py-2.5';
 
         const time = document.createElement('span');
-        time.className = 'font-mono text-sm text-gray-500 w-14 shrink-0';
+        time.className = 'font-mono text-xs sm:text-sm text-gray-500 w-11 sm:w-14 shrink-0';
         time.textContent = formatTime(event.timeMs);
 
         const name = document.createElement('span');
-        name.className = 'flex-1 font-semibold text-gray-900 truncate';
-        name.textContent = event.event;
+        name.className = 'flex-1 min-w-0 text-sm sm:text-base font-semibold text-gray-900 leading-snug';
+        name.textContent = formatRecentEventDisplay(event);
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'shrink-0 px-3 py-1 text-sm font-semibold text-red-700 border border-red-200 rounded-md hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500';
+        remove.className = 'shrink-0 px-2.5 py-1 text-xs sm:text-sm font-semibold text-red-700 border border-red-200 rounded-md hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500';
         remove.dataset.deleteIndex = String(index);
         remove.setAttribute('aria-label', `Delete ${event.event} at ${formatTime(event.timeMs)}`);
         remove.textContent = 'Delete';

@@ -1,0 +1,40 @@
+export type VideoFormat = 'portrait' | 'landscape';
+
+export interface TelemetryBeat {
+    index: number;
+    step: number;
+    id: string;
+    stepTitle: string;
+    label: string;
+    calloutBadge: string;
+    captionText: string;
+    narrationText: string;
+    voiceoverDurationSec: number;
+    selector: string;
+    timestampSec: number;
+    clickCompleteSec: number;
+    highlightEndSec: number;
+    beatEndSec: number;
+    zoomTarget: number;
+    isPayoff: boolean;
+    clickX: number;
+    clickY: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    viewportWidth: number;
+    viewportHeight: number;
+    deviceScaleFactor: number;
+}
+
+export interface JourneyVideoProps {
+    journeyId: string;
+    title: string;
+    subtitle: string;
+    format: VideoFormat;
+    durationInFrames: number;
+    videoFileName: string;
+    audioFileName: string;
+    beats: TelemetryBeat[];
+}
