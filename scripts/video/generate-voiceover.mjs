@@ -3,11 +3,11 @@
  * Neural Voiceover Generator for declarative video journeys.
  *
  * Provider priority:
- *   1. OpenAI Audio Speech API (`gpt-4o-mini-tts` with natural coaching instructions, or `tts-1-hd` fallback,
- *      voice: `cedar` or `onyx`) when OPENAI_API_KEY is present in env or .env.
+ *   1. ElevenLabs Text-to-Speech API (`eleven_v4` with automatic fallback to `eleven_multilingual_v2`)
+ *      when `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are set in env, `.env.local`, or `.env`.
  *   2. Microsoft Edge Neural TTS (`msedge-tts` npm package using `en-AU-WilliamNeural` or `en-GB-RyanNeural`) —
  *      zero API key required, natural neural prosody.
- *   3. `edge-tts` CLI (if installed) -> offline SAPI emergency fallback.
+ *   3. `edge-tts` CLI fallback (if installed).
  *
  * Outputs:
  *   - artifacts/video/<id>/voiceover.mp3
@@ -52,24 +52,39 @@ export function normalizeDomainPronunciation(text) {
     return spoken;
 }
 
-function loadOpenAiKey() {
-    if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()) {
-        return process.env.OPENAI_API_KEY.trim();
-    }
-    const envPath = path.join(ROOT_DIR, '.env');
-    if (!fs.existsSync(envPath)) return null;
+/**
+ * Loads `.env` and `.env.local` into `process.env` without overriding existing shell env vars.
+ */
+function hydrateLocalEnvFiles() {
+    for (const fileName of ['.env.local', '.env']) {
+        const envPath = path.join(ROOT_DIR, fileName);
+        if (!fs.existsSync(envPath)) continue;
 
-    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
-    for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line || line.startsWith('#')) continue;
-        const match = line.match(/^OPENAI_API_KEY\s*=\s*(.+)$/);
-        if (match) {
-            const cleaned = match[1].trim().replace(/^['"]|['"]$/g, '');
-            if (cleaned) return cleaned;
+        const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+        for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith('#')) continue;
+            const eqIdx = line.indexOf('=');
+            if (eqIdx <= 0) continue;
+            const key = line.slice(0, eqIdx).trim();
+            const val = line
+                .slice(eqIdx + 1)
+                .trim()
+                .replace(/^['"]|['"]$/g, '');
+            if (key && process.env[key] === undefined) {
+                process.env[key] = val;
+            }
         }
     }
-    return null;
+}
+
+function getElevenLabsConfig() {
+    hydrateLocalEnvFiles();
+    const apiKey = process.env.ELEVENLABS_API_KEY?.trim() || '';
+    const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim() || '';
+    const modelId = process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_v4';
+    if (!apiKey || !voiceId) return null;
+    return { apiKey, voiceId, modelId };
 }
 
 function hasCommand(cmd) {
@@ -126,39 +141,37 @@ function normalizeClipToMp3(inputPath, outputMp3Path) {
     );
 }
 
-async function requestOpenAiSpeech({ apiKey, model, voice, input, instructions }) {
-    const body = {
-        model,
-        voice,
-        response_format: 'mp3',
-        input,
-        ...(instructions ? { instructions } : {})
-    };
+async function requestElevenLabsSpeech({ apiKey, voiceId, modelId, normalizedNarration }) {
+    const response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
+        {
+            method: 'POST',
+            headers: {
+                'xi-api-key': apiKey,
+                'Content-Type': 'application/json',
+                Accept: 'audio/mpeg'
+            },
+            body: JSON.stringify({
+                text: normalizedNarration,
+                model_id: modelId, // 'eleven_v4' or 'eleven_multilingual_v2'
+                voice_settings: {
+                    stability: 0.5,
+                    similarity_boost: 0.75,
+                    style: 0.2
+                }
+            })
+        }
+    );
 
-    const res = await fetch('https://api.openai.com/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body)
-    });
-
-    if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`OpenAI ${model} (${voice}) HTTP ${res.status}: ${errText}`);
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`ElevenLabs ${modelId} (${voiceId}) HTTP ${response.status}: ${errText}`);
     }
-    return Buffer.from(await res.arrayBuffer());
+    return Buffer.from(await response.arrayBuffer());
 }
 
-async function generateWithOpenAi(apiKey, beats, tmpDir) {
-    const preferredModel = process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts';
-    const preferredVoice = process.env.OPENAI_TTS_VOICE || 'cedar';
-    const instructions =
-        'Speak like a clear, composed field hockey performance coach demonstrating a fast sideline app. Crisp articulation, natural conversational cadence, no hype.';
-
-    let activeModel = preferredModel;
-    let activeVoice = preferredVoice;
+async function generateWithElevenLabs({ apiKey, voiceId, modelId }, beats, tmpDir) {
+    let activeModel = modelId;
 
     for (const beat of beats) {
         const rawMp3 = path.join(tmpDir, `raw-beat-${beat.index}.mp3`);
@@ -166,30 +179,31 @@ async function generateWithOpenAi(apiKey, beats, tmpDir) {
 
         let audioBuffer;
         try {
-            audioBuffer = await requestOpenAiSpeech({
+            audioBuffer = await requestElevenLabsSpeech({
                 apiKey,
-                model: activeModel,
-                voice: activeVoice,
-                input: beat.spokenText,
-                instructions: activeModel === 'gpt-4o-mini-tts' ? instructions : undefined
+                voiceId,
+                modelId: activeModel,
+                normalizedNarration: beat.spokenText
             });
         } catch (primaryErr) {
-            // Automatic fallback to tts-1-hd + onyx if gpt-4o-mini-tts or cedar isn't available on the key
-            activeModel = 'tts-1-hd';
-            activeVoice = 'onyx';
-            audioBuffer = await requestOpenAiSpeech({
-                apiKey,
-                model: activeModel,
-                voice: activeVoice,
-                input: beat.spokenText
-            });
+            if (activeModel !== 'eleven_multilingual_v2') {
+                activeModel = 'eleven_multilingual_v2';
+                audioBuffer = await requestElevenLabsSpeech({
+                    apiKey,
+                    voiceId,
+                    modelId: activeModel,
+                    normalizedNarration: beat.spokenText
+                });
+            } else {
+                throw primaryErr;
+            }
         }
 
         fs.writeFileSync(rawMp3, audioBuffer);
         normalizeClipToMp3(rawMp3, finalMp3);
     }
 
-    return { provider: `openai-${activeModel}`, voice: activeVoice };
+    return { provider: `elevenlabs-${activeModel}`, voice: voiceId };
 }
 
 async function generateWithMsEdgeNeural(beats, tmpDir) {
@@ -312,13 +326,15 @@ export async function generateVoiceoverForJourney(rawJourneyArg) {
     }));
 
     let providerInfo = null;
-    const openAiKey = loadOpenAiKey();
+    const elevenLabsCfg = getElevenLabsConfig();
 
-    if (openAiKey) {
+    if (elevenLabsCfg) {
         try {
-            providerInfo = await generateWithOpenAi(openAiKey, beats, tmpDir);
+            providerInfo = await generateWithElevenLabs(elevenLabsCfg, beats, tmpDir);
         } catch (err) {
-            console.warn(`OpenAI neural TTS failed (${err.message}); falling back to Microsoft Edge Neural TTS.`);
+            console.warn(
+                `ElevenLabs TTS failed (${err.message}); falling back to Microsoft Edge Neural TTS.`
+            );
         }
     }
 
@@ -336,7 +352,7 @@ export async function generateVoiceoverForJourney(rawJourneyArg) {
 
     if (!providerInfo) {
         throw new Error(
-            'Neural voiceover synthesis failed: neither OPENAI_API_KEY nor Microsoft Edge Neural TTS succeeded.'
+            'Neural voiceover synthesis failed: neither ElevenLabs nor Microsoft Edge Neural TTS succeeded.'
         );
     }
 
