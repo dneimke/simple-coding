@@ -9,7 +9,12 @@ import {
     useCurrentFrame,
     useVideoConfig
 } from 'remotion';
-import type { JourneyVideoProps, TelemetryBeat, VideoFormat } from './types';
+import type {
+    JourneyVideoProps,
+    SubInteractionTarget,
+    TelemetryBeat,
+    VideoFormat
+} from './types';
 
 interface FrameLayout {
     screenW: number;
@@ -21,11 +26,33 @@ interface FrameLayout {
     captionMinHeight: number;
     captionFontSize: number;
     headerMarginTop: number;
+    headerMarginBottom: number;
+    captionMarginTop: number;
+    isIpadLandscape: boolean;
 }
 
 function getFrameLayout(format: VideoFormat): FrameLayout {
+    if (format === 'ipad-landscape') {
+        // 1920x1080 studio canvas housing authentic iPad Air / Pro in landscape (1180:820 aspect ratio)
+        const screenH = 760;
+        const screenW = Math.round(screenH * (1180 / 820)); // 1094px
+        return {
+            screenW,
+            screenH,
+            bezelPad: 20,
+            outerRadius: 38,
+            innerRadius: 22,
+            captionWidth: 1260,
+            captionMinHeight: 112,
+            captionFontSize: 28,
+            headerMarginTop: 18,
+            headerMarginBottom: 12,
+            captionMarginTop: 14,
+            isIpadLandscape: true
+        };
+    }
+
     if (format === 'landscape') {
-        // 1920x1080 landscape studio frame housing 16:9 (1280x720) capture
         const screenW = 1408;
         const screenH = Math.round(screenW * (720 / 1280)); // 792px
         return {
@@ -37,7 +64,10 @@ function getFrameLayout(format: VideoFormat): FrameLayout {
             captionWidth: 1436,
             captionMinHeight: 112,
             captionFontSize: 29,
-            headerMarginTop: 24
+            headerMarginTop: 22,
+            headerMarginBottom: 12,
+            captionMarginTop: 14,
+            isIpadLandscape: false
         };
     }
 
@@ -53,7 +83,10 @@ function getFrameLayout(format: VideoFormat): FrameLayout {
         captionWidth: 936,
         captionMinHeight: 150,
         captionFontSize: 33,
-        headerMarginTop: 42
+        headerMarginTop: 42,
+        headerMarginBottom: 20,
+        captionMarginTop: 26,
+        isIpadLandscape: false
     };
 }
 
@@ -71,7 +104,7 @@ function computeBeatZoomProgress(
 
     const startFrame = Math.max(0, Math.round((beat.timestampSec - 0.24) * fps));
     const maxEndSec = nextBeat
-        ? Math.min(beat.beatEndSec, nextBeat.timestampSec - 0.28)
+        ? Math.min(beat.beatEndSec, nextBeat.timestampSec - 0.24)
         : beat.beatEndSec - 0.1;
     const endFrame = Math.max(startFrame + 16, Math.round(maxEndSec * fps));
 
@@ -93,6 +126,46 @@ function computeBeatZoomProgress(
             : 0;
 
     return clamp(springIn * (1 - springOut), 0, 1);
+}
+
+/**
+ * Smoothly blends camera focus across multi-tap subTargets (e.g. ZONE 3 -> A25E) within a single beat.
+ */
+function resolveBeatFocusNormalized(
+    frame: number,
+    fps: number,
+    beat: TelemetryBeat
+): { nx: number; ny: number } {
+    const subs = beat.subTargets;
+    if (!subs || subs.length <= 1) {
+        return {
+            nx: (beat.x + beat.width / 2) / beat.viewportWidth,
+            ny: (beat.y + beat.height / 2) / beat.viewportHeight
+        };
+    }
+
+    let cx = subs[0].x + subs[0].width / 2;
+    let cy = subs[0].y + subs[0].height / 2;
+
+    for (let i = 1; i < subs.length; i++) {
+        const subStartFrame = Math.max(0, Math.round((subs[i].timestampSec - 0.14) * fps));
+        if (frame >= subStartFrame) {
+            const p = spring({
+                fps,
+                frame: frame - subStartFrame,
+                config: { damping: 24, stiffness: 150, mass: 0.8 }
+            });
+            const nextCx = subs[i].x + subs[i].width / 2;
+            const nextCy = subs[i].y + subs[i].height / 2;
+            cx = cx + (nextCx - cx) * p;
+            cy = cy + (nextCy - cy) * p;
+        }
+    }
+
+    return {
+        nx: cx / beat.viewportWidth,
+        ny: cy / beat.viewportHeight
+    };
 }
 
 function resolveCameraState(
@@ -117,15 +190,15 @@ function resolveCameraState(
         const w = computeBeatZoomProgress(frame, fps, beat, nextBeat);
         if (w > activeWeight) {
             activeWeight = w;
-            weightedNx = (beat.x + beat.width / 2) / beat.viewportWidth;
-            weightedNy = (beat.y + beat.height / 2) / beat.viewportHeight;
+            const focus = resolveBeatFocusNormalized(frame, fps, beat);
+            weightedNx = focus.nx;
+            weightedNy = focus.ny;
             targetZoom = beat.zoomTarget;
         }
     });
 
     const scale = 1 + (targetZoom - 1) * activeWeight;
 
-    // Strict edge clamping prevents empty bezel margins or clipped buttons near screen edges
     const idealTx = screenW / 2 - weightedNx * screenW * scale;
     const idealTy = screenH / 2 - weightedNy * screenH * scale;
     const tx = clamp(idealTx, screenW - screenW * scale, 0);
@@ -146,23 +219,44 @@ function findActiveCaptionBeat(currentTimeSec: number, beats: TelemetryBeat[]): 
     return beats[0] ?? null;
 }
 
-const HighlightOverlay: React.FC<{
-    beat: TelemetryBeat;
+const SingleTargetBox: React.FC<{
+    target: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        timestampSec: number;
+        highlightEndSec: number;
+        calloutBadge: string;
+    };
+    viewportWidth: number;
+    viewportHeight: number;
+    isPayoff: boolean;
     currentTimeSec: number;
     fps: number;
     frame: number;
     screenW: number;
     screenH: number;
-}> = ({ beat, currentTimeSec, fps, frame, screenW, screenH }) => {
-    if (beat.id === 'hook' || beat.highlightEndSec <= beat.timestampSec) return null;
-
-    const startSec = Math.max(0, beat.timestampSec - 0.08);
-    const endSec = beat.highlightEndSec;
-    if (currentTimeSec < startSec || currentTimeSec > endSec) return null;
+}> = ({
+    target,
+    viewportWidth,
+    viewportHeight,
+    isPayoff,
+    currentTimeSec,
+    fps,
+    frame,
+    screenW,
+    screenH
+}) => {
+    const startSec = Math.max(0, target.timestampSec - 0.08);
+    const endSec = target.highlightEndSec;
+    if (endSec <= target.timestampSec || currentTimeSec < startSec || currentTimeSec > endSec) {
+        return null;
+    }
 
     const fadeIn = interpolate(
         frame,
-        [Math.round(startSec * fps), Math.round(startSec * fps) + 5],
+        [Math.round(startSec * fps), Math.round(startSec * fps) + 4],
         [0, 1],
         { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
     );
@@ -175,25 +269,25 @@ const HighlightOverlay: React.FC<{
     const opacity = fadeIn * fadeOut;
 
     const pad = 7;
-    const scaleX = screenW / beat.viewportWidth;
-    const scaleY = screenH / beat.viewportHeight;
+    const scaleX = screenW / viewportWidth;
+    const scaleY = screenH / viewportHeight;
 
-    const bx = clamp(beat.x * scaleX - pad, 6, screenW - 24);
-    const by = clamp(beat.y * scaleY - pad, 6, screenH - 24);
-    const bw = Math.min(screenW - bx - 6, beat.width * scaleX + pad * 2);
-    const bh = Math.min(screenH - by - 6, beat.height * scaleY + pad * 2);
+    const bx = clamp(target.x * scaleX - pad, 6, screenW - 24);
+    const by = clamp(target.y * scaleY - pad, 6, screenH - 24);
+    const bw = Math.min(screenW - bx - 6, target.width * scaleX + pad * 2);
+    const bh = Math.min(screenH - by - 6, target.height * scaleY + pad * 2);
 
-    const accent = beat.isPayoff ? '#10b981' : '#f59e0b';
-    const glow = beat.isPayoff ? 'rgba(16, 185, 129, 0.34)' : 'rgba(245, 158, 11, 0.36)';
-    const tint = beat.isPayoff ? 'rgba(16, 185, 129, 0.11)' : 'rgba(245, 158, 11, 0.14)';
+    const accent = isPayoff ? '#10b981' : '#f59e0b';
+    const glow = isPayoff ? 'rgba(16, 185, 129, 0.34)' : 'rgba(245, 158, 11, 0.36)';
+    const tint = isPayoff ? 'rgba(16, 185, 129, 0.09)' : 'rgba(245, 158, 11, 0.14)';
 
-    const ny = (beat.y + beat.height / 2) / beat.viewportHeight;
+    const ny = (target.y + target.height / 2) / viewportHeight;
     const pillHeight = 36;
-    const pillEstWidth = Math.max(180, beat.calloutBadge.length * 11.5);
+    const pillEstWidth = Math.max(180, target.calloutBadge.length * 11.2);
     const pillLeft = clamp(bx + bw / 2 - pillEstWidth / 2, 16, screenW - pillEstWidth - 16);
     const pillTop =
         ny > 0.72
-            ? Math.max(16, by - 162) // Clears transient bottom thumb dock header completely
+            ? Math.max(16, by - 162)
             : Math.min(screenH - pillHeight - 16, by + bh + 12);
 
     return (
@@ -221,16 +315,65 @@ const HighlightOverlay: React.FC<{
                     backgroundColor: '#0f172a',
                     border: `2px solid ${accent}`,
                     color: '#f8fafc',
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: 700,
                     letterSpacing: '0.03em',
                     boxShadow: '0 8px 20px rgba(2, 6, 23, 0.55)',
                     whiteSpace: 'nowrap'
                 }}
             >
-                <span style={{ color: accent }}>{beat.calloutBadge}</span>
+                <span style={{ color: accent }}>{target.calloutBadge}</span>
             </div>
         </div>
+    );
+};
+
+const HighlightOverlay: React.FC<{
+    beat: TelemetryBeat;
+    currentTimeSec: number;
+    fps: number;
+    frame: number;
+    screenW: number;
+    screenH: number;
+}> = ({ beat, currentTimeSec, fps, frame, screenW, screenH }) => {
+    if (beat.id === 'hook') return null;
+
+    const targets: SubInteractionTarget[] =
+        beat.subTargets && beat.subTargets.length > 0
+            ? beat.subTargets
+            : [
+                  {
+                      selector: beat.selector,
+                      calloutBadge: beat.calloutBadge,
+                      timestampSec: beat.timestampSec,
+                      clickCompleteSec: beat.clickCompleteSec,
+                      highlightEndSec: beat.highlightEndSec,
+                      clickX: beat.clickX,
+                      clickY: beat.clickY,
+                      x: beat.x,
+                      y: beat.y,
+                      width: beat.width,
+                      height: beat.height
+                  }
+              ];
+
+    return (
+        <>
+            {targets.map((target, idx) => (
+                <SingleTargetBox
+                    key={`${beat.id}-${idx}`}
+                    target={target}
+                    viewportWidth={beat.viewportWidth}
+                    viewportHeight={beat.viewportHeight}
+                    isPayoff={beat.isPayoff}
+                    currentTimeSec={currentTimeSec}
+                    fps={fps}
+                    frame={frame}
+                    screenW={screenW}
+                    screenH={screenH}
+                />
+            ))}
+        </>
     );
 };
 
@@ -247,8 +390,8 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
     const currentTimeSec = frame / fps;
 
     const layout = getFrameLayout(format);
-    const phoneW = layout.screenW + layout.bezelPad * 2;
-    const phoneH = layout.screenH + layout.bezelPad * 2;
+    const deviceW = layout.screenW + layout.bezelPad * 2;
+    const deviceH = layout.screenH + layout.bezelPad * 2;
 
     const { scale, tx, ty } = resolveCameraState(
         frame,
@@ -263,7 +406,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
         <AbsoluteFill
             style={{
                 background:
-                    'radial-gradient(1100px 900px at 50% 42%, rgba(30, 58, 138, 0.34) 0%, rgba(15, 23, 42, 0.96) 58%, #020617 100%)',
+                    'radial-gradient(1200px 900px at 50% 44%, rgba(30, 58, 138, 0.36) 0%, rgba(15, 23, 42, 0.96) 58%, #020617 100%)',
                 fontFamily: "'Segoe UI', Inter, system-ui, -apple-system, sans-serif",
                 color: '#f8fafc',
                 display: 'flex',
@@ -277,11 +420,11 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
             <div
                 style={{
                     marginTop: layout.headerMarginTop,
-                    marginBottom: format === 'landscape' ? 14 : 20,
+                    marginBottom: layout.headerMarginBottom,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    gap: 5
+                    gap: 4
                 }}
             >
                 <div
@@ -307,7 +450,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     />
                     <span
                         style={{
-                            fontSize: 20,
+                            fontSize: 19,
                             fontWeight: 700,
                             letterSpacing: '0.04em',
                             color: '#f8fafc'
@@ -319,7 +462,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                 {subtitle ? (
                     <span
                         style={{
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: 500,
                             color: '#94a3b8',
                             letterSpacing: '0.01em'
@@ -330,22 +473,42 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                 ) : null}
             </div>
 
-            {/* Rounded Device / Studio Bezel */}
+            {/* Rounded Device Bezel (iPhone Portrait / iPad Landscape / Desktop Studio) */}
             <div
                 style={{
-                    width: phoneW,
-                    height: phoneH,
+                    width: deviceW,
+                    height: deviceH,
                     padding: layout.bezelPad,
                     borderRadius: layout.outerRadius,
-                    background: 'linear-gradient(160deg, #334155 0%, #0f172a 45%, #020617 100%)',
+                    background: layout.isIpadLandscape
+                        ? 'linear-gradient(155deg, #475569 0%, #1e293b 22%, #090d16 70%, #020617 100%)'
+                        : 'linear-gradient(160deg, #334155 0%, #0f172a 45%, #020617 100%)',
                     boxShadow:
-                        '0 38px 90px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 255, 255, 0.14), inset 0 1px 2px rgba(255, 255, 255, 0.2)',
+                        '0 36px 86px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(203, 213, 225, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.25)',
                     position: 'relative',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
                 }}
             >
+                {/* Landscape Top-Center iPad Camera Lens */}
+                {layout.isIpadLandscape ? (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: 6,
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: 8,
+                            height: 8,
+                            borderRadius: 999,
+                            backgroundColor: '#1e293b',
+                            border: '1.5px solid rgba(148, 163, 184, 0.35)',
+                            boxShadow: 'inset 0 0 3px #0ea5e9'
+                        }}
+                    />
+                ) : null}
+
                 <div
                     style={{
                         width: layout.screenW,
@@ -386,16 +549,33 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             />
                         ))}
                     </div>
+
+                    {/* Subtle iPadOS Home Indicator Bar */}
+                    {layout.isIpadLandscape ? (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                bottom: 6,
+                                left: '50%',
+                                transform: 'translateX(-50%)',
+                                width: 148,
+                                height: 4,
+                                borderRadius: 999,
+                                backgroundColor: 'rgba(15, 23, 42, 0.26)',
+                                pointerEvents: 'none'
+                            }}
+                        />
+                    ) : null}
                 </div>
             </div>
 
             {/* Synced Lower-Third Caption Bar */}
             <div
                 style={{
-                    marginTop: format === 'landscape' ? 16 : 26,
+                    marginTop: layout.captionMarginTop,
                     width: layout.captionWidth,
                     minHeight: layout.captionMinHeight,
-                    padding: format === 'landscape' ? '14px 26px' : '18px 28px',
+                    padding: format === 'portrait' ? '18px 28px' : '13px 26px',
                     borderRadius: 22,
                     backgroundColor: 'rgba(15, 23, 42, 0.94)',
                     border: `2px solid ${
@@ -407,10 +587,10 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
-                    gap: 10
+                    gap: 8
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     {beats.map((beat) => {
                         const isActive = activeBeat?.id === beat.id;
                         const isPayoffActive = isActive && beat.isPayoff;
@@ -418,9 +598,9 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             <div
                                 key={beat.id}
                                 style={{
-                                    padding: '4px 13px',
+                                    padding: '3px 12px',
                                     borderRadius: 999,
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     fontWeight: 700,
                                     backgroundColor: isPayoffActive
                                         ? '#10b981'

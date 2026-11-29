@@ -25,8 +25,8 @@ export const RemotionRoot: React.FC = () => {
             durationInFrames={DEFAULT_PROPS.durationInFrames}
             defaultProps={DEFAULT_PROPS}
             calculateMetadata={({ props }) => ({
-                width: props.format === 'landscape' ? 1920 : 1080,
-                height: props.format === 'landscape' ? 1080 : 1920,
+                width: props.format === 'portrait' ? 1080 : 1920,
+                height: props.format === 'portrait' ? 1920 : 1080,
                 durationInFrames: Math.max(60, props.durationInFrames || DEFAULT_PROPS.durationInFrames)
             })}
         />

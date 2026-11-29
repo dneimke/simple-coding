@@ -148,17 +148,21 @@ function extractJourneyKeyframes(finalMp4Path, framesDir, beats) {
 }
 
 async function main() {
-    const rawArg = process.argv[2];
+    const cliArgs = process.argv.slice(2);
+    const renderOnly = cliArgs.includes('--render-only');
+    const rawArg = cliArgs.find((a) => !a.startsWith('--'));
     const { manifestPath, manifest, outputDir, formatSpec } = loadJourneyManifest(rawArg);
 
     console.log(`\n=== Building Video Journey: ${manifest.id} (${manifest.format}) ===`);
 
-    // Stage 1: Neural Voiceover
-    const voiceMeta = await generateVoiceoverForJourney(manifestPath);
-    console.log(`Voiceover ready (${voiceMeta.provider} · ${voiceMeta.voice})`);
+    if (!renderOnly) {
+        // Stage 1: Neural Voiceover
+        const voiceMeta = await generateVoiceoverForJourney(manifestPath);
+        console.log(`Voiceover ready (${voiceMeta.provider} · ${voiceMeta.voice})`);
 
-    // Stage 2: Generic Playwright Runner
-    runPlaywrightJourney(manifestPath);
+        // Stage 2: Generic Playwright Runner
+        runPlaywrightJourney(manifestPath);
+    }
 
     const rawWebmPath = path.join(outputDir, 'raw-capture.webm');
     const sourceMp4Path = path.join(outputDir, 'raw-capture-source.mp4');

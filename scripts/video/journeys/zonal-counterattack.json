@@ -1,0 +1,165 @@
+{
+  "$schema": "./journey.schema.json",
+  "id": "zonal-counterattack",
+  "title": "Simple Coding · Zonal Transition Analytics",
+  "subtitle": "iPad Sideline Capture · Counterattack Velocity & Build-Up Efficiency",
+  "format": "ipad-landscape",
+  "url": "/index.html#event-capture",
+  "seedState": {
+    "teams": [
+      { "code": "FIRE", "name": "Adelaide Fire", "color": "red" },
+      { "code": "PRIDE", "name": "NSW Pride", "color": "navy" }
+    ],
+    "quarter": "Q3",
+    "clockSeconds": 2050,
+    "isRunning": true,
+    "activeZone": "2",
+    "selectedTeam": 1,
+    "events": [
+      {
+        "id": "seed-1",
+        "event": "FIRE BS1",
+        "eventCode": "BS",
+        "team": "FIRE",
+        "zone": "1",
+        "timeMs": 1690000,
+        "timestamp": "28:10",
+        "isTeam1": true,
+        "lead": 10,
+        "lag": 10
+      },
+      {
+        "id": "seed-2",
+        "event": "FIRE CE",
+        "eventCode": "CE",
+        "team": "FIRE",
+        "zone": "4",
+        "timeMs": 1712000,
+        "timestamp": "28:32",
+        "isTeam1": true,
+        "lead": 10,
+        "lag": 10,
+        "labels": [{ "group": "Channel", "text": "Left" }]
+      },
+      {
+        "id": "seed-3",
+        "event": "PRIDE A25E",
+        "eventCode": "A25E",
+        "team": "PRIDE",
+        "zone": "3",
+        "timeMs": 1935000,
+        "timestamp": "32:15",
+        "isTeam1": false,
+        "lead": 5,
+        "lag": 10
+      }
+    ]
+  },
+  "hookNarration": "Encoding pitch zones turns raw sideline taps into live counterattack speed and build-up metrics.",
+  "outroNarration": "The entire zonal transition is logged with split times—ready for tactical review.",
+  "steps": [
+    {
+      "selector": "#coding-buttons-container .event-button[data-team-slot=\"1\"][data-base-event=\"BW\"]",
+      "stepTitle": "1 · Zone 2 Turnover",
+      "calloutBadge": "1 · TURNOVER IN DEFENSIVE ZONE 2",
+      "caption": "Turnover won in defensive Zone 2.",
+      "narration": "Turnover won in Zone 2.",
+      "zoom": 1.24,
+      "preClickHoldMs": 360,
+      "postHoldMs": 320,
+      "waitForSelectorAfter": "#chordThumbDock:not(.hidden)",
+      "followUpActions": [
+        {
+          "selector": "#chordPillsContainer button[data-chord-key=\"2\"]",
+          "calloutBadge": "INTERCEPT · START TRANSITION CLOCK",
+          "glideMs": 210,
+          "preClickHoldMs": 320,
+          "keepHighlightAfterClick": false
+        }
+      ]
+    },
+    {
+      "selector": "#coding-buttons-container .zone-button[data-zone=\"3\"]",
+      "stepTitle": "2 · Zone 3 Entry",
+      "calloutBadge": "2 · ADVANCE TO ZONE 3",
+      "caption": "Surge through Zone 3 into the attacking 25.",
+      "narration": "Through Zone 3 to the attacking 25.",
+      "zoom": 1.24,
+      "preClickHoldMs": 320,
+      "postHoldMs": 300,
+      "followUpActions": [
+        {
+          "selector": "#coding-buttons-container .event-button[data-team-slot=\"1\"][data-base-event=\"A25E\"]",
+          "calloutBadge": "FIRE A25E · ZONE 3 ENTRY",
+          "glideMs": 220,
+          "preClickHoldMs": 300,
+          "waitForSelectorAfter": "#chordThumbDock:not(.hidden)"
+        },
+        {
+          "selector": "#chordPillsContainer button[data-chord-key=\"2\"]",
+          "calloutBadge": "CENTER CHANNEL",
+          "glideMs": 200,
+          "preClickHoldMs": 260,
+          "keepHighlightAfterClick": false
+        }
+      ]
+    },
+    {
+      "selector": "#coding-buttons-container .zone-button[data-zone=\"4\"]",
+      "stepTitle": "3 · Zone 4 Circle",
+      "calloutBadge": "3 · ENTER ATTACKING ZONE 4",
+      "caption": "Drive into Zone 4 for the right-flank circle entry.",
+      "narration": "Into Zone 4 for the circle entry.",
+      "zoom": 1.24,
+      "preClickHoldMs": 320,
+      "postHoldMs": 300,
+      "followUpActions": [
+        {
+          "selector": "#coding-buttons-container .event-button[data-team-slot=\"1\"][data-base-event=\"CE\"]",
+          "calloutBadge": "FIRE CE · ZONE 4 CIRCLE ENTRY",
+          "glideMs": 220,
+          "preClickHoldMs": 300,
+          "waitForSelectorAfter": "#chordThumbDock:not(.hidden)"
+        },
+        {
+          "selector": "#chordPillsContainer button[data-chord-key=\"3\"]",
+          "calloutBadge": "RIGHT FLANK",
+          "glideMs": 200,
+          "preClickHoldMs": 260,
+          "keepHighlightAfterClick": false
+        }
+      ]
+    },
+    {
+      "selector": "#coding-buttons-container .event-button[data-team-slot=\"1\"][data-base-event=\"SHOT\"]",
+      "stepTitle": "4 · Goal Shot",
+      "calloutBadge": "4 · GOAL SHOT ON THE BREAK",
+      "caption": "Finish the goal shot on the fast break.",
+      "narration": "And finish the goal shot on the fast break.",
+      "zoom": 1.24,
+      "preClickHoldMs": 340,
+      "postHoldMs": 420,
+      "waitForSelectorAfter": "#chordThumbDock:not(.hidden)",
+      "followUpActions": [
+        {
+          "selector": "#chordPillsContainer button[data-chord-key=\"1\"]",
+          "calloutBadge": "CONFIRM GOAL · 1-TAP OUTCOME",
+          "glideMs": 220,
+          "preClickHoldMs": 950,
+          "keepHighlightAfterClick": false
+        }
+      ]
+    }
+  ],
+  "outro": {
+    "triggerSelector": "#captureLogButton",
+    "focusSelector": "#recentView .recent-events li:nth-child(1)",
+    "focusEndSelector": "#recentView .recent-events li:nth-child(4)",
+    "expectedText": "FIRE SHOT — Goal (Zone 4)",
+    "stepTitle": "✓ Transition Metrics",
+    "calloutBadge": "✓ ZONAL COUNTERATTACK SPLITS LOGGED",
+    "caption": "The entire zonal transition is logged with split times—ready for tactical review.",
+    "zoom": 1.0,
+    "postHoldMs": 2400
+  }
+}

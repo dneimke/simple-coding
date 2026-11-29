@@ -16,6 +16,20 @@ interface DurationBeatMeta {
     durationSec: number;
 }
 
+export interface SubInteractionTelemetry {
+    selector: string;
+    calloutBadge: string;
+    timestampSec: number;
+    clickCompleteSec: number;
+    highlightEndSec: number;
+    clickX: number;
+    clickY: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 export interface JourneyTelemetryBeat {
     index: number;
     step: number;
@@ -39,6 +53,7 @@ export interface JourneyTelemetryBeat {
     y: number;
     width: number;
     height: number;
+    subTargets?: SubInteractionTelemetry[];
     viewportWidth: number;
     viewportHeight: number;
     deviceScaleFactor: number;
@@ -86,12 +101,12 @@ async function injectAgentCursor(page: Page, cx: number, cy: number) {
                     opacity: 0;
                     transform: scale(1);
                     transition:
-                        left 0.30s cubic-bezier(0.22, 1, 0.36, 1),
-                        top 0.30s cubic-bezier(0.22, 1, 0.36, 1),
-                        transform 0.14s ease,
-                        opacity 0.18s ease,
-                        box-shadow 0.14s ease,
-                        border-color 0.14s ease;
+                        left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                        top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.12s ease,
+                        opacity 0.16s ease,
+                        box-shadow 0.12s ease,
+                        border-color 0.12s ease;
                 }
                 #agent-cursor::after {
                     content: '';
@@ -127,7 +142,7 @@ async function injectAgentCursor(page: Page, cx: number, cy: number) {
     );
 }
 
-async function waitForSettledLayout(page: Page, extraMs = 100) {
+async function waitForSettledLayout(page: Page, extraMs = 80) {
     await page.evaluate(
         () =>
             new Promise<void>((resolve) => {
@@ -139,7 +154,7 @@ async function waitForSettledLayout(page: Page, extraMs = 100) {
     }
 }
 
-async function glideCursor(page: Page, cx: number, cy: number, durationMs = 310) {
+async function glideCursor(page: Page, cx: number, cy: number, durationMs = 260) {
     await page.evaluate(
         ({ x, y }) => {
             const cursor = document.getElementById('agent-cursor');
@@ -153,9 +168,82 @@ async function glideCursor(page: Page, cx: number, cy: number, durationMs = 310)
     await page.waitForTimeout(durationMs);
 }
 
+async function tapSingleTarget(opts: {
+    page: Page;
+    selector: string;
+    calloutBadge: string;
+    glideMs: number;
+    preClickHoldMs: number;
+    releaseMs: number;
+    waitForSelectorAfter?: string;
+    videoStartMs: number;
+}): Promise<SubInteractionTelemetry> {
+    const {
+        page,
+        selector,
+        calloutBadge,
+        glideMs,
+        preClickHoldMs,
+        releaseMs,
+        waitForSelectorAfter,
+        videoStartMs
+    } = opts;
+
+    const locator: Locator = page.locator(selector);
+    await expect(locator).toBeVisible({ timeout: 5000 });
+    await expect(locator).toBeEnabled({ timeout: 5000 });
+    await waitForSettledLayout(page, 90);
+
+    const rawBox = await locator.boundingBox();
+    if (!rawBox) {
+        throw new Error(`Could not resolve boundingBox for selector: ${selector}`);
+    }
+
+    const x = Math.round(rawBox.x);
+    const y = Math.round(rawBox.y);
+    const width = Math.round(rawBox.width);
+    const height = Math.round(rawBox.height);
+    const clickX = Math.round(rawBox.x + rawBox.width / 2);
+    const clickY = Math.round(rawBox.y + rawBox.height / 2);
+
+    await glideCursor(page, clickX, clickY, glideMs);
+
+    const timestampSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
+    await page.evaluate(() => {
+        document.getElementById('agent-cursor')?.classList.add('is-tapping');
+    });
+
+    await page.waitForTimeout(preClickHoldMs);
+    await locator.click();
+    const clickCompleteSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
+
+    await page.waitForTimeout(releaseMs);
+    await page.evaluate(() => {
+        document.getElementById('agent-cursor')?.classList.remove('is-tapping');
+    });
+
+    if (waitForSelectorAfter) {
+        await page.waitForSelector(waitForSelectorAfter, { timeout: 4000 });
+        await waitForSettledLayout(page, 130);
+    }
+
+    return {
+        selector,
+        calloutBadge,
+        timestampSec,
+        clickCompleteSec,
+        highlightEndSec: clickCompleteSec,
+        clickX,
+        clickY,
+        x,
+        y,
+        width,
+        height
+    };
+}
+
 async function executeManifestStep(opts: {
     page: Page;
-    locator: Locator;
     beatIndex: number;
     stepNumber: number;
     beatId: string;
@@ -167,7 +255,6 @@ async function executeManifestStep(opts: {
 }): Promise<JourneyTelemetryBeat> {
     const {
         page,
-        locator,
         beatIndex,
         stepNumber,
         beatId,
@@ -178,60 +265,62 @@ async function executeManifestStep(opts: {
         deviceScaleFactor
     } = opts;
 
-    await expect(locator).toBeVisible({ timeout: 5000 });
-    await expect(locator).toBeEnabled({ timeout: 5000 });
-    await waitForSettledLayout(page, 120);
+    const primaryBadge = stepConfig.calloutBadge || stepConfig.stepTitle.toUpperCase();
+    const primaryTarget = await tapSingleTarget({
+        page,
+        selector: stepConfig.selector,
+        calloutBadge: primaryBadge,
+        glideMs: Number(stepConfig.glideMs ?? 270),
+        preClickHoldMs: Number(stepConfig.preClickHoldMs ?? 380),
+        releaseMs: 100,
+        waitForSelectorAfter: stepConfig.waitForSelectorAfter,
+        videoStartMs
+    });
 
-    const rawBox = await locator.boundingBox();
-    if (!rawBox) {
-        throw new Error(`Could not resolve boundingBox for ${beatId} (${stepConfig.selector})`);
+    const subTargets: SubInteractionTelemetry[] = [primaryTarget];
+    const followUps: Array<Record<string, any>> = Array.isArray(stepConfig.followUpActions)
+        ? stepConfig.followUpActions
+        : [];
+
+    for (const fu of followUps) {
+        const prev = subTargets[subTargets.length - 1];
+        const nextSub = await tapSingleTarget({
+            page,
+            selector: fu.selector,
+            calloutBadge: fu.calloutBadge || primaryBadge,
+            glideMs: Number(fu.glideMs ?? 230),
+            preClickHoldMs: Number(fu.preClickHoldMs ?? 300),
+            releaseMs: 90,
+            waitForSelectorAfter: fu.waitForSelectorAfter,
+            videoStartMs
+        });
+        // Hand off highlight smoothly from previous target right before the next target engages
+        prev.highlightEndSec = Number(Math.max(prev.clickCompleteSec, nextSub.timestampSec - 0.06).toFixed(3));
+        subTargets.push(nextSub);
     }
 
-    const x = Math.round(rawBox.x);
-    const y = Math.round(rawBox.y);
-    const width = Math.round(rawBox.width);
-    const height = Math.round(rawBox.height);
-    const clickX = Math.round(rawBox.x + rawBox.width / 2);
-    const clickY = Math.round(rawBox.y + rawBox.height / 2);
-
-    await glideCursor(page, clickX, clickY, 310);
-
-    const timestampSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
-    await page.evaluate(() => {
-        document.getElementById('agent-cursor')?.classList.add('is-tapping');
-    });
-
-    const preClickHoldMs = Number(stepConfig.preClickHoldMs ?? 420);
-    const releaseMs = 120;
-    const minPostHoldMs = Number(stepConfig.postHoldMs ?? 800);
-    const requiredTotalBeatMs = Math.ceil(audioDurationSec * 1000) + 380;
-    const syncedPostHoldMs = Math.max(
+    const elapsedSinceBeatStartMs =
+        performance.now() - (videoStartMs + primaryTarget.timestampSec * 1000);
+    const minPostHoldMs = Number(stepConfig.postHoldMs ?? 600);
+    const requiredTotalBeatMs = Math.ceil(audioDurationSec * 1000) + 320;
+    const neededPostHoldMs = Math.max(
         minPostHoldMs,
-        requiredTotalBeatMs - preClickHoldMs - releaseMs
+        requiredTotalBeatMs - Math.round(elapsedSinceBeatStartMs)
     );
-    // When a step opens a transient chord dock (waitForSelectorAfter), cap postHoldMs safely inside decay
-    const effectivePostHoldMs = stepConfig.waitForSelectorAfter
-        ? Math.min(1150, syncedPostHoldMs)
-        : syncedPostHoldMs;
-
-    await page.waitForTimeout(preClickHoldMs);
-    await locator.click();
-    const clickCompleteSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
-
-    await page.waitForTimeout(releaseMs);
-    await page.evaluate(() => {
-        document.getElementById('agent-cursor')?.classList.remove('is-tapping');
-    });
+    const effectivePostHoldMs =
+        stepConfig.waitForSelectorAfter && followUps.length === 0
+            ? Math.min(1150, neededPostHoldMs)
+            : neededPostHoldMs;
 
     await page.waitForTimeout(effectivePostHoldMs);
-
-    if (stepConfig.waitForSelectorAfter) {
-        await page.waitForSelector(stepConfig.waitForSelectorAfter, { timeout: 4000 });
-        await waitForSettledLayout(page, 150);
-    }
-
     const beatEndSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
-    const keepAfter = stepConfig.keepHighlightAfterClick !== false;
+
+    const lastSub = subTargets[subTargets.length - 1];
+    const lastConfig = followUps.length > 0 ? followUps[followUps.length - 1] : stepConfig;
+    const keepLastAfterClick = lastConfig.keepHighlightAfterClick !== false;
+    lastSub.highlightEndSec = keepLastAfterClick
+        ? Number((beatEndSec - 0.1).toFixed(3))
+        : Number((lastSub.clickCompleteSec - 0.04).toFixed(3));
 
     return {
         index: beatIndex,
@@ -239,25 +328,24 @@ async function executeManifestStep(opts: {
         id: beatId,
         stepTitle: stepConfig.stepTitle,
         label: stepConfig.stepTitle,
-        calloutBadge: stepConfig.calloutBadge || stepConfig.stepTitle.toUpperCase(),
+        calloutBadge: primaryBadge,
         captionText: stepConfig.caption,
         narrationText: stepConfig.narration,
         voiceoverDurationSec: audioDurationSec,
         selector: stepConfig.selector,
-        timestampSec,
-        clickCompleteSec,
-        highlightEndSec: keepAfter
-            ? Number((beatEndSec - 0.12).toFixed(3))
-            : Number((clickCompleteSec - 0.04).toFixed(3)),
+        timestampSec: primaryTarget.timestampSec,
+        clickCompleteSec: lastSub.clickCompleteSec,
+        highlightEndSec: lastSub.highlightEndSec,
         beatEndSec,
         zoomTarget: Number(stepConfig.zoom ?? 1.22),
         isPayoff: false,
-        clickX,
-        clickY,
-        x,
-        y,
-        width,
-        height,
+        clickX: primaryTarget.clickX,
+        clickY: primaryTarget.clickY,
+        x: primaryTarget.x,
+        y: primaryTarget.y,
+        width: primaryTarget.width,
+        height: primaryTarget.height,
+        subTargets,
         viewportWidth: viewport.width,
         viewportHeight: viewport.height,
         deviceScaleFactor
@@ -265,7 +353,7 @@ async function executeManifestStep(opts: {
 }
 
 test('executes declarative video journey manifest and emits telemetry sidecar', async () => {
-    test.setTimeout(90000);
+    test.setTimeout(120000);
 
     const { manifest, outputDir, formatSpec } = loadJourneyManifest(process.env.JOURNEY);
     const viewport = formatSpec.captureViewport;
@@ -372,7 +460,7 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
         if (manifest.hookNarration) {
             const hookStartSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
             const hookAudioSec = durationsMap.get('hook')?.durationSec ?? 2.2;
-            const hookHoldMs = Math.max(1650, Math.ceil(hookAudioSec * 1000) + 340);
+            const hookHoldMs = Math.max(1650, Math.ceil(hookAudioSec * 1000) + 300);
             await page.waitForTimeout(hookHoldMs);
             const hookEndSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
 
@@ -382,7 +470,7 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                 id: 'hook',
                 stepTitle: 'Intro',
                 label: 'Hook',
-                calloutBadge: 'LIVE SIDELINE CAPTURE',
+                calloutBadge: 'LIVE ZONAL CAPTURE',
                 captionText: manifest.hookCaption || manifest.hookNarration,
                 narrationText: manifest.hookNarration,
                 voiceoverDurationSec: hookAudioSec,
@@ -409,13 +497,11 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
         for (let i = 0; i < manifest.steps.length; i++) {
             const stepCfg = manifest.steps[i];
             const beatId = `step-${i + 1}`;
-            const stepAudioSec = durationsMap.get(beatId)?.durationSec ?? 1.3;
-            const locator = page.locator(stepCfg.selector);
+            const stepAudioSec = durationsMap.get(beatId)?.durationSec ?? 1.4;
 
             telemetry.push(
                 await executeManifestStep({
                     page,
-                    locator,
                     beatIndex: telemetry.length,
                     stepNumber: i + 1,
                     beatId,
@@ -441,13 +527,13 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                         page,
                         Math.round(trigBox.x + trigBox.width / 2),
                         Math.round(trigBox.y + trigBox.height / 2),
-                        260
+                        250
                     );
                 }
                 await page.evaluate(() => {
                     document.getElementById('agent-cursor')?.classList.add('is-tapping');
                 });
-                await page.waitForTimeout(140);
+                await page.waitForTimeout(130);
                 await trigger.click();
             }
 
@@ -471,14 +557,38 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                     await expect(focusLocator).toContainText(outroCfg.expectedText);
                 }
                 await waitForSettledLayout(page, 140);
-                const resolved = await focusLocator.boundingBox();
-                if (resolved) {
-                    focusBox = resolved;
+                const firstBox = await focusLocator.boundingBox();
+                if (firstBox) {
+                    focusBox = { ...firstBox };
+                    if (outroCfg.focusEndSelector) {
+                        const endLocator = page.locator(outroCfg.focusEndSelector);
+                        if (await endLocator.isVisible()) {
+                            const endBox = await endLocator.boundingBox();
+                            if (endBox) {
+                                const minX = Math.min(firstBox.x, endBox.x);
+                                const minY = Math.min(firstBox.y, endBox.y);
+                                const maxX = Math.max(
+                                    firstBox.x + firstBox.width,
+                                    endBox.x + endBox.width
+                                );
+                                const maxY = Math.max(
+                                    firstBox.y + firstBox.height,
+                                    endBox.y + endBox.height
+                                );
+                                focusBox = {
+                                    x: minX,
+                                    y: minY,
+                                    width: maxX - minX,
+                                    height: maxY - minY
+                                };
+                            }
+                        }
+                    }
                 }
             }
 
             const outroStartSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
-            const outroAudioSec = durationsMap.get('outro')?.durationSec ?? 2.1;
+            const outroAudioSec = durationsMap.get('outro')?.durationSec ?? 2.4;
             const outroHoldMs = Math.max(
                 Number(outroCfg.postHoldMs ?? 2000),
                 Math.ceil(outroAudioSec * 1000) + 600
@@ -505,7 +615,7 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                     ? Number((outroEndSec - 0.15).toFixed(3))
                     : outroStartSec,
                 beatEndSec: outroEndSec,
-                zoomTarget: Number(outroCfg.zoom ?? (hasFocusTarget ? 1.22 : 1.0)),
+                zoomTarget: Number(outroCfg.zoom ?? (hasFocusTarget ? 1.2 : 1.0)),
                 isPayoff: true,
                 clickX: Math.round(focusBox.x + focusBox.width / 2),
                 clickY: Math.round(focusBox.y + focusBox.height / 2),

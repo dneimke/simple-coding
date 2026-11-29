@@ -56,4 +56,25 @@ describe('renderRecentEvents', () => {
             'FIRE BS4'
         ]);
     });
+
+    test('renders Counter transition split and Build-Up origin badges on attacking events', () => {
+        renderRecentEvents(container, [
+            { id: '1', event: 'FIRE CE', team: 'FIRE', zone: '4', timeMs: 10000 },
+            { id: '2', event: 'FIRE BW2', team: 'FIRE', zone: '2', timeMs: 40000 },
+            {
+                id: '3',
+                event: 'FIRE SHOT',
+                team: 'FIRE',
+                zone: '4',
+                labels: [{ group: 'Outcome', text: 'Goal' }],
+                timeMs: 46000
+            }
+        ]);
+
+        const badges = [...container.querySelectorAll('[data-origin-badge]')].map(el => el.textContent.trim());
+        expect(badges).toEqual([
+            '⚡ Counter · 6s',
+            'Build-Up'
+        ]);
+    });
 });

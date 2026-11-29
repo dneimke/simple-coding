@@ -1,19 +1,48 @@
 import { formatTime } from '../utils/formatUtils.js';
+import { getDerivedLabels, getCounterAttackSplitSeconds } from '../utils/eventAnalysisUtils.js';
+
+function createOriginBadge(event, allEvents) {
+    const derived = getDerivedLabels(event, allEvents);
+    const origin = derived.find(d => d.group === 'Origin')?.text;
+    if (!origin) return null;
+
+    const badge = document.createElement('span');
+    badge.dataset.originBadge = origin.toLowerCase();
+
+    if (origin === 'Counter') {
+        const splitSec = getCounterAttackSplitSeconds(event, allEvents);
+        badge.className = 'shrink-0 px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+        badge.textContent = splitSec ? `⚡ Counter · ${splitSec}s` : '⚡ Counter';
+        return badge;
+    }
+
+    if (event?.zone || event?.team) {
+        badge.className = 'shrink-0 px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        badge.textContent = 'Build-Up';
+        return badge;
+    }
+
+    return null;
+}
+
+function extractLabelSummary(labels) {
+    if (!Array.isArray(labels)) return '';
+    return labels.map(l => (l && l.text) || '').filter(Boolean).join(' · ');
+}
+
+function formatZoneSuffix(base, zone) {
+    if (!zone) return '';
+    const trimmed = String(zone).trim();
+    if (!trimmed || base.endsWith(trimmed)) return '';
+    return ` (Zone ${trimmed})`;
+}
 
 function formatRecentEventDisplay(event) {
-    const base = String(event?.event ?? '');
-    const labelText = Array.isArray(event?.labels)
-        ? event.labels.map(l => l?.text).filter(Boolean).join(' · ')
-        : '';
-    const rawZone = event?.zone ? String(event.zone).trim() : '';
-    const hasEmbeddedZone = rawZone && base.endsWith(rawZone);
-    const zoneSuffix = rawZone && !hasEmbeddedZone ? `(Zone ${rawZone})` : '';
-
-    let display = labelText ? `${base} — ${labelText}` : base;
-    if (zoneSuffix) {
-        display = `${display} ${zoneSuffix}`;
-    }
-    return display;
+    if (!event) return '';
+    const base = String(event.event || '');
+    const labelText = extractLabelSummary(event.labels);
+    const withLabels = labelText ? `${base} — ${labelText}` : base;
+    return `${withLabels}${formatZoneSuffix(base, event.zone)}`;
 }
 
 /**
@@ -59,7 +88,12 @@ export function renderRecentEvents(container, events, { limit = 10 } = {}) {
         remove.setAttribute('aria-label', `Delete ${event.event} at ${formatTime(event.timeMs)}`);
         remove.textContent = 'Delete';
 
-        row.append(time, name, remove);
+        const originBadge = createOriginBadge(event, events);
+        if (originBadge) {
+            row.append(time, name, originBadge, remove);
+        } else {
+            row.append(time, name, remove);
+        }
         list.appendChild(row);
     }
     container.appendChild(list);

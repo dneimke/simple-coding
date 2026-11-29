@@ -1,4 +1,18 @@
-export type VideoFormat = 'portrait' | 'landscape';
+export type VideoFormat = 'portrait' | 'landscape' | 'ipad-landscape';
+
+export interface SubInteractionTarget {
+    selector: string;
+    calloutBadge: string;
+    timestampSec: number;
+    clickCompleteSec: number;
+    highlightEndSec: number;
+    clickX: number;
+    clickY: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
 
 export interface TelemetryBeat {
     index: number;
@@ -23,6 +37,7 @@ export interface TelemetryBeat {
     y: number;
     width: number;
     height: number;
+    subTargets?: SubInteractionTarget[];
     viewportWidth: number;
     viewportHeight: number;
     deviceScaleFactor: number;

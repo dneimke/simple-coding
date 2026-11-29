@@ -19,6 +19,12 @@ export const FORMAT_SPECS = {
         deviceScaleFactor: 2,
         upscaleSize: { width: 1920, height: 1080 },
         remotionSize: { width: 1920, height: 1080 }
+    },
+    'ipad-landscape': {
+        captureViewport: { width: 1180, height: 820 },
+        deviceScaleFactor: 2,
+        upscaleSize: { width: 1770, height: 1230 },
+        remotionSize: { width: 1920, height: 1080 }
     }
 };
 
@@ -41,8 +47,10 @@ export function loadJourneyManifest(rawArg) {
     if (!manifest.title) {
         throw new Error(`Missing "title" in ${manifestPath}`);
     }
-    if (manifest.format !== 'portrait' && manifest.format !== 'landscape') {
-        throw new Error(`Invalid "format" (${manifest.format}) in ${manifestPath}; expected "portrait" or "landscape".`);
+    if (!FORMAT_SPECS[manifest.format]) {
+        throw new Error(
+            `Invalid "format" (${manifest.format}) in ${manifestPath}; expected one of: ${Object.keys(FORMAT_SPECS).join(', ')}.`
+        );
     }
     if (!manifest.url) {
         throw new Error(`Missing "url" in ${manifestPath}`);

@@ -27,8 +27,8 @@
     },
     "format": {
       "type": "string",
-      "enum": ["portrait", "landscape"],
-      "description": "portrait (390x844 -> 1080x1920) or landscape (1280x720 -> 1920x1080)."
+      "enum": ["portrait", "landscape", "ipad-landscape"],
+      "description": "portrait (390x844 -> 1080x1920), landscape (1280x720 -> 1920x1080), or ipad-landscape (1180x820 -> 1920x1080)."
     },
     "url": {
       "type": "string",

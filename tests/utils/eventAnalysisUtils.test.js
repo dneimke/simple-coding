@@ -2,6 +2,7 @@ import {
     LABEL_SCHEMAS,
     getLabelSchemaForEvent,
     isCounterAttack,
+    getCounterAttackSplitSeconds,
     getDerivedLabels,
     formatLabelText,
     getFriendlyEventName,
@@ -85,6 +86,12 @@ describe('eventAnalysisUtils', () => {
         test('returns false when preceding BW occurred outside time window', () => {
             expect(isCounterAttack(events[5], events, 10)).toBe(false);
             expect(isCounterAttack(events[5], events, 20)).toBe(true);
+        });
+
+        test('computes rounded transition split seconds from preceding same-team BW', () => {
+            expect(getCounterAttackSplitSeconds(events[1], events)).toBe(6);
+            expect(getCounterAttackSplitSeconds(events[3], events)).toBeNull();
+            expect(getCounterAttackSplitSeconds(events[5], events, 10)).toBeNull();
         });
     });
 
