@@ -87,8 +87,8 @@ export const getLabelSchemaForEvent = (eventOrCode) => {
         return LABEL_SCHEMAS.penaltyCorner;
     }
 
-    // Turnovers / Ball Won / Ball Lost
-    if (/\b(BW|BL|TURNOVER|BALL\s*WON|BALL\s*LOST)\b/.test(upper)) {
+    // Turnovers / Ball Won / Ball Lost (including zoned stems like BW2, BL3)
+    if (/\b(BW\d?|BL\d?|TURNOVER|BALL\s*WON|BALL\s*LOST)\b/.test(upper)) {
         return LABEL_SCHEMAS.turnover;
     }
 
@@ -107,7 +107,7 @@ export const getLabelSchemaForEvent = (eventOrCode) => {
  * @param {number} windowSeconds 
  * @returns {boolean}
  */
-const BALL_WON_REGEX = /\b(BW|BALL\s*WON)\b/;
+const BALL_WON_REGEX = /\b(BW\d?|BALL\s*WON)\b/;
 
 function isSameTeamEvent(targetTeam, evTeam) {
     if (targetTeam && evTeam) return targetTeam === evTeam;
@@ -138,7 +138,19 @@ function isEventWithinWindow(targetTimeMs, evTimeMs, windowMs) {
 }
 
 export const isCounterAttack = (targetEvent, allEvents = [], windowSeconds = 10) => {
-    if (!isValidTargetEvent(targetEvent, allEvents)) return false;
+    return getCounterAttackSplitSeconds(targetEvent, allEvents, windowSeconds) !== null;
+};
+
+/**
+ * Returns the rounded transition split in seconds from the most recent same-team Ball Won
+ * within `windowSeconds`, or `null` when the play is a settled build-up.
+ * @param {Object} targetEvent
+ * @param {Array<Object>} allEvents
+ * @param {number} windowSeconds
+ * @returns {number|null}
+ */
+export const getCounterAttackSplitSeconds = (targetEvent, allEvents = [], windowSeconds = 10) => {
+    if (!isValidTargetEvent(targetEvent, allEvents)) return null;
 
     const targetTeam = extractTeamFromEvent(targetEvent);
     const targetTimeMs = targetEvent.timeMs;
@@ -152,11 +164,11 @@ export const isCounterAttack = (targetEvent, allEvents = [], windowSeconds = 10)
         if (status === 'break') break;
 
         if (isPrecedingBallWon(ev, targetTeam)) {
-            return true;
+            return Math.max(1, Math.round((targetTimeMs - ev.timeMs) / 1000));
         }
     }
 
-    return false;
+    return null;
 };
 
 /**

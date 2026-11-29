@@ -108,3 +108,13 @@ When the user provides feedback, a pain point, or a feature idea:
 3. **Test-First State Logic**: Pure state helpers and storage contracts must be verified via unit tests (`npm test`) before UI handoff.
 4. **Multi-State Visual Proof**: `npm run test:visual` must capture every interactive state of a new flow in `.visual-proof/*.png` (desktop + `390px` mobile)—never just the static initial route.
 5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. You must open and inspect every generated `.visual-proof/*.png` with `read_file` before replying. If primary actions are buried below the mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
+
+---
+
+## Instructional Video Producer Rules
+
+- **No Guessed Selectors:** Before writing any Playwright video capture script, inspect the live component JSX/TSX or run a quick DOM query to verify exact `data-testid` or accessible role selectors.
+- **Deterministic Viewport:** Always record instructional captures at `1280x720` (landscape) or `720x1280` (mobile sideline portrait) with animations settled before advancing beats.
+- **Telemetry Sidecar:** Every capture script MUST output `artifacts/video/telemetry.json` containing `{ step, label, timestampSec, x, y, width, height }` for every interaction.
+- **Windows FFmpeg Font Path:** When generating FFmpeg `drawtext` filters on Windows, explicitly specify `fontfile='C\\:/Windows/Fonts/segoeui.ttf'` so font resolution never fails.
+- **Visual Verification:** After rendering `*.mp4`, extract 3 keyframe PNGs (start, mid-action, final state) into `artifacts/video/frames/` so the user can visually inspect the overlay alignment directly inside Antigravity.

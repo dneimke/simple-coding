@@ -38,4 +38,43 @@ describe('renderRecentEvents', () => {
         renderRecentEvents(container, makeEvents(5), { limit: 2 });
         expect(container.querySelectorAll('li')).toHaveLength(2);
     });
+
+    test('formats compound modifier labels and active pitch zone without duplicating zoned stems', () => {
+        renderRecentEvents(container, [
+            { event: 'FIRE BS4', zone: '4', timeMs: 10000 },
+            {
+                event: 'FIRE SHOT',
+                zone: '4',
+                labels: [{ group: 'Outcome', text: 'Goal' }],
+                timeMs: 25000
+            }
+        ]);
+
+        const titles = [...container.querySelectorAll('li span.font-semibold')].map(el => el.textContent);
+        expect(titles).toEqual([
+            'FIRE SHOT — Goal (Zone 4)',
+            'FIRE BS4'
+        ]);
+    });
+
+    test('renders Counter transition split and Build-Up origin badges on attacking events', () => {
+        renderRecentEvents(container, [
+            { id: '1', event: 'FIRE CE', team: 'FIRE', zone: '4', timeMs: 10000 },
+            { id: '2', event: 'FIRE BW2', team: 'FIRE', zone: '2', timeMs: 40000 },
+            {
+                id: '3',
+                event: 'FIRE SHOT',
+                team: 'FIRE',
+                zone: '4',
+                labels: [{ group: 'Outcome', text: 'Goal' }],
+                timeMs: 46000
+            }
+        ]);
+
+        const badges = [...container.querySelectorAll('[data-origin-badge]')].map(el => el.textContent.trim());
+        expect(badges).toEqual([
+            '⚡ Counter · 6s',
+            'Build-Up'
+        ]);
+    });
 });

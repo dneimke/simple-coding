@@ -7,10 +7,18 @@
     "scripts/visual-snapshot.js"
   ],
   "ignoreDependencies": [
-    "@babel/preset-env"
+    "@babel/preset-env",
+    "@remotion/cli",
+    "@types/react",
+    "msedge-tts",
+    "react",
+    "react-dom",
+    "remotion"
   ],
   "ignorePatterns": [
-    ".visual-proof/**"
+    ".visual-proof/**",
+    "artifacts/**",
+    "scripts/video/**"
   ],
   "audit": {
     "gate": "new-only",

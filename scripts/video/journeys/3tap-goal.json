@@ -1,0 +1,115 @@
+{
+  "$schema": "./journey.schema.json",
+  "id": "3tap-goal",
+  "title": "Simple Coding · Sideline Tagging",
+  "subtitle": "Adelaide Fire vs NSW Pride · Single-Pass Compound Capture",
+  "format": "portrait",
+  "url": "/index.html#event-capture",
+  "seedState": {
+    "teams": [
+      { "code": "FIRE", "name": "Adelaide Fire", "color": "red" },
+      { "code": "PRIDE", "name": "NSW Pride", "color": "navy" }
+    ],
+    "quarter": "Q2",
+    "clockSeconds": 1120,
+    "isRunning": true,
+    "activeZone": "2",
+    "selectedTeam": 1,
+    "events": [
+      {
+        "id": "seed-1",
+        "event": "FIRE BS2",
+        "eventCode": "BS",
+        "team": "FIRE",
+        "zone": "2",
+        "timeMs": 185000,
+        "timestamp": "03:05",
+        "isTeam1": true,
+        "lead": 10,
+        "lag": 10
+      },
+      {
+        "id": "seed-2",
+        "event": "PRIDE A25E",
+        "eventCode": "A25E",
+        "team": "PRIDE",
+        "zone": "3",
+        "timeMs": 412000,
+        "timestamp": "06:52",
+        "isTeam1": false,
+        "lead": 5,
+        "lag": 10
+      },
+      {
+        "id": "seed-3",
+        "event": "FIRE CE",
+        "eventCode": "CE",
+        "team": "FIRE",
+        "zone": "4",
+        "timeMs": 685000,
+        "timestamp": "11:25",
+        "isTeam1": true,
+        "lead": 10,
+        "lag": 10,
+        "labels": [{ "group": "Channel", "text": "Right" }]
+      },
+      {
+        "id": "seed-4",
+        "event": "FIRE PC",
+        "eventCode": "PC",
+        "team": "FIRE",
+        "zone": "4",
+        "timeMs": 890000,
+        "timestamp": "14:50",
+        "isTeam1": true,
+        "lead": 2,
+        "lag": 10,
+        "labels": [{ "group": "Execution", "text": "Slip" }]
+      }
+    ]
+  },
+  "hookNarration": "Tag a goal on the sideline in under 3 seconds.",
+  "outroNarration": "Logged and ready for Sportscode export.",
+  "steps": [
+    {
+      "selector": "#coding-buttons-container .zone-button[data-zone=\"4\"]",
+      "stepTitle": "1 · Zone",
+      "calloutBadge": "1 · PITCH ZONE 4",
+      "caption": "Pick the pitch zone.",
+      "narration": "Pick the pitch zone.",
+      "zoom": 1.22,
+      "postHoldMs": 950
+    },
+    {
+      "selector": "#coding-buttons-container .event-button[data-team-slot=\"1\"][data-base-event=\"SHOT\"]",
+      "stepTitle": "2 · Shot",
+      "calloutBadge": "2 · FIRE SHOT",
+      "caption": "Tap Fire Shot.",
+      "narration": "Tap Fire Shot.",
+      "zoom": 1.22,
+      "postHoldMs": 820,
+      "waitForSelectorAfter": "#chordThumbDock:not(.hidden)"
+    },
+    {
+      "selector": "#chordPillsContainer button[data-chord-key=\"1\"]",
+      "stepTitle": "3 · Goal",
+      "calloutBadge": "3 · CONFIRM GOAL",
+      "caption": "Confirm Goal from the thumb dock.",
+      "narration": "Confirm Goal from the thumb dock.",
+      "zoom": 1.22,
+      "preClickHoldMs": 1500,
+      "postHoldMs": 480,
+      "keepHighlightAfterClick": false
+    }
+  ],
+  "outro": {
+    "triggerSelector": "#captureLogButton",
+    "focusSelector": "#recentView .recent-events li:first-child",
+    "expectedText": "FIRE SHOT — Goal (Zone 4)",
+    "stepTitle": "✓ Logged",
+    "calloutBadge": "✓ READY FOR SPORTSCODE EXPORT",
+    "caption": "Logged and ready for Sportscode export.",
+    "zoom": 1.22,
+    "postHoldMs": 2200
+  }
+}

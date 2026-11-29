@@ -132,6 +132,27 @@ describe('capturePayloadUtils', () => {
 
             expect(payload.event).toBe('BS4');
             expect(payload.team).toBe('TIGERS');
+            expect(payload.zone).toBe('4');
+        });
+
+        test('records active team-perspective zone on non-zoned events when zones are active', () => {
+            const button = {
+                dataset: {
+                    event: 'FIRE SHOT',
+                    baseEvent: 'SHOT',
+                    teamSlot: '1'
+                }
+            };
+            const zones = { values: ['1', '2', '3', '4'], perspective: 'mirrored' };
+            const payload = createCaptureEventPayload(button, {
+                zone: '4',
+                zones,
+                teams,
+                elapsedTime: 90000
+            });
+
+            expect(payload.event).toBe('FIRE SHOT');
+            expect(payload.zone).toBe('4');
         });
     });
 });
