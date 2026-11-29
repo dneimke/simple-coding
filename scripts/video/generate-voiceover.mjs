@@ -170,8 +170,11 @@ async function requestElevenLabsSpeech({ apiKey, voiceId, modelId, normalizedNar
     return Buffer.from(await response.arrayBuffer());
 }
 
+const DEFAULT_PREMADE_VOICE_ID = 'IKne3meq5aSn9XLyUdCD'; // ElevenLabs premade "Charlie" (Australian, free-tier API eligible)
+
 async function generateWithElevenLabs({ apiKey, voiceId, modelId }, beats, tmpDir) {
     let activeModel = modelId;
+    let activeVoice = voiceId;
 
     for (const beat of beats) {
         const rawMp3 = path.join(tmpDir, `raw-beat-${beat.index}.mp3`);
@@ -181,16 +184,30 @@ async function generateWithElevenLabs({ apiKey, voiceId, modelId }, beats, tmpDi
         try {
             audioBuffer = await requestElevenLabsSpeech({
                 apiKey,
-                voiceId,
+                voiceId: activeVoice,
                 modelId: activeModel,
                 normalizedNarration: beat.spokenText
             });
         } catch (primaryErr) {
-            if (activeModel !== 'eleven_multilingual_v2') {
+            const msg = String(primaryErr?.message || '');
+            // Free-tier ElevenLabs accounts return 402 paid_plan_required on Community Library voices,
+            // while premade voices (e.g. Charlie IKne3meq5aSn9XLyUdCD) remain available on eleven_v4.
+            if (msg.includes('paid_plan_required') && activeVoice !== DEFAULT_PREMADE_VOICE_ID) {
+                console.warn(
+                    `ElevenLabs voice "${activeVoice}" requires a paid plan for API access; switching to premade voice "${DEFAULT_PREMADE_VOICE_ID}" (Charlie).`
+                );
+                activeVoice = DEFAULT_PREMADE_VOICE_ID;
+                audioBuffer = await requestElevenLabsSpeech({
+                    apiKey,
+                    voiceId: activeVoice,
+                    modelId: activeModel,
+                    normalizedNarration: beat.spokenText
+                });
+            } else if (activeModel !== 'eleven_multilingual_v2') {
                 activeModel = 'eleven_multilingual_v2';
                 audioBuffer = await requestElevenLabsSpeech({
                     apiKey,
-                    voiceId,
+                    voiceId: activeVoice,
                     modelId: activeModel,
                     normalizedNarration: beat.spokenText
                 });
@@ -203,7 +220,7 @@ async function generateWithElevenLabs({ apiKey, voiceId, modelId }, beats, tmpDi
         normalizeClipToMp3(rawMp3, finalMp3);
     }
 
-    return { provider: `elevenlabs-${activeModel}`, voice: voiceId };
+    return { provider: `elevenlabs-${activeModel}`, voice: activeVoice };
 }
 
 async function generateWithMsEdgeNeural(beats, tmpDir) {
