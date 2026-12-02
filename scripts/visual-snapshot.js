@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
+import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
 import { createStaticServer } from './lib/staticServer.js';
@@ -15,6 +16,55 @@ const VIEWPORTS = [
     { name: 'desktop', width: 1280, height: 800 },
     { name: 'mobile', width: 390, height: 844 }
 ];
+
+const GENERATED_PNGS = new Set();
+
+function parsePositiveInt(raw, fallback) {
+    const parsed = Number.parseInt(String(raw ?? ''), 10);
+    return parsed > 0 ? parsed : fallback;
+}
+
+function parseCliOptions(argv) {
+    const { values } = parseArgs({
+        args: argv,
+        strict: false,
+        options: {
+            filter: { type: 'string', short: 'f', multiple: true },
+            only: { type: 'string', multiple: true },
+            list: { type: 'boolean', default: false },
+            clean: { type: 'boolean', default: false },
+            'full-page': { type: 'boolean', default: false },
+            scale: { type: 'string' },
+            concurrency: { type: 'string' }
+        }
+    });
+    const rawFilters = [...(values.filter || []), ...(values.only || [])];
+    const filters = rawFilters
+        .flatMap(entry => String(entry).split(','))
+        .map(token => token.trim().toLowerCase())
+        .filter(Boolean);
+    return {
+        filters,
+        listOnly: Boolean(values.list),
+        clean: Boolean(values.clean),
+        fullPage: Boolean(values['full-page']),
+        scale: parsePositiveInt(values.scale, 1),
+        concurrency: parsePositiveInt(values.concurrency, 4)
+    };
+}
+
+const CLI_OPTIONS = parseCliOptions(process.argv.slice(2));
+
+function shouldCaptureFullPage(vp) {
+    return CLI_OPTIONS.fullPage ? true : vp.name !== 'mobile';
+}
+
+function proofPath(fileName) {
+    if (fileName.endsWith('.png')) {
+        GENERATED_PNGS.add(fileName);
+    }
+    return path.join(OUTPUT_DIR, fileName);
+}
 
 const DEFAULT_SCREENS = [
     {
@@ -67,7 +117,7 @@ const DEFAULT_SCREENS = [
 async function captureSingleScreen(browser, baseUrl, screen, vp, results) {
     const context = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
-        deviceScaleFactor: 2
+        deviceScaleFactor: CLI_OPTIONS.scale
     });
     const page = await context.newPage();
     await page.goto(`${baseUrl}${screen.path}`, { waitUntil: 'domcontentloaded' });
@@ -80,8 +130,8 @@ async function captureSingleScreen(browser, baseUrl, screen, vp, results) {
 
     await page.waitForTimeout(400);
     const fileName = `${screen.name}-${vp.name}.png`;
-    const filePath = path.join(OUTPUT_DIR, fileName);
-    await page.screenshot({ path: filePath, fullPage: true });
+    const filePath = proofPath(fileName);
+    await page.screenshot({ path: filePath, fullPage: shouldCaptureFullPage(vp) });
 
     results.push({
         name: screen.name,
@@ -94,8 +144,8 @@ async function captureSingleScreen(browser, baseUrl, screen, vp, results) {
     await context.close();
 }
 
-async function captureStandardScreens(browser, baseUrl, results) {
-    for (const screen of DEFAULT_SCREENS) {
+async function captureStandardScreens(browser, baseUrl, results, screens = DEFAULT_SCREENS) {
+    for (const screen of screens) {
         for (const vp of VIEWPORTS) {
             await captureSingleScreen(browser, baseUrl, screen, vp, results);
         }
@@ -106,7 +156,7 @@ async function captureTeamSetupSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const setupCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const setupPage = await setupCtx.newPage();
         await setupPage.goto(`${baseUrl}/#event-capture`, { waitUntil: 'domcontentloaded' });
@@ -115,8 +165,8 @@ async function captureTeamSetupSnapshots(browser, baseUrl, results) {
         await setupPage.waitForSelector('#teamSetupModal:not(.hidden)');
         await setupPage.waitForTimeout(300);
 
-        const setupModalPath = path.join(OUTPUT_DIR, `event-capture-team-setup-${vp.name}.png`);
-        await setupPage.screenshot({ path: setupModalPath, fullPage: true });
+        const setupModalPath = proofPath(`event-capture-team-setup-${vp.name}.png`);
+        await setupPage.screenshot({ path: setupModalPath, fullPage: shouldCaptureFullPage(vp) });
 
         const stats = fs.statSync(setupModalPath);
         results.push({
@@ -135,7 +185,7 @@ async function captureDropdownSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const dropdownCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const dropdownPage = await dropdownCtx.newPage();
         await dropdownPage.goto(`${baseUrl}/?mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -144,8 +194,8 @@ async function captureDropdownSnapshots(browser, baseUrl, results) {
         await dropdownPage.waitForSelector('#createMatchMenu:not(.hidden)');
         await dropdownPage.waitForTimeout(300);
 
-        const dropdownOpenPath = path.join(OUTPUT_DIR, `create-match-dropdown-open-${vp.name}.png`);
-        await dropdownPage.screenshot({ path: dropdownOpenPath, fullPage: true });
+        const dropdownOpenPath = proofPath(`create-match-dropdown-open-${vp.name}.png`);
+        await dropdownPage.screenshot({ path: dropdownOpenPath, fullPage: shouldCaptureFullPage(vp) });
 
         const stats = fs.statSync(dropdownOpenPath);
         results.push({
@@ -164,7 +214,7 @@ async function captureCloudSyncSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const syncCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const syncPage = await syncCtx.newPage();
         await syncPage.goto(`${baseUrl}/?mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -173,8 +223,8 @@ async function captureCloudSyncSnapshots(browser, baseUrl, results) {
         await syncPage.waitForSelector('#cloudSyncModal:not(.hidden)');
         await syncPage.waitForTimeout(300);
 
-        const syncModalPath = path.join(OUTPUT_DIR, `cloud-sync-modal-${vp.name}.png`);
-        await syncPage.screenshot({ path: syncModalPath, fullPage: true });
+        const syncModalPath = proofPath(`cloud-sync-modal-${vp.name}.png`);
+        await syncPage.screenshot({ path: syncModalPath, fullPage: shouldCaptureFullPage(vp) });
 
         const stats = fs.statSync(syncModalPath);
         results.push({
@@ -193,8 +243,8 @@ async function captureCloudSyncSnapshots(browser, baseUrl, results) {
         });
         await syncPage.waitForTimeout(200);
 
-        const reconnectModalPath = path.join(OUTPUT_DIR, `cloud-sync-reconnect-modal-${vp.name}.png`);
-        await syncPage.screenshot({ path: reconnectModalPath, fullPage: true });
+        const reconnectModalPath = proofPath(`cloud-sync-reconnect-modal-${vp.name}.png`);
+        await syncPage.screenshot({ path: reconnectModalPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'cloud-sync-reconnect-modal',
             viewport: vp.name,
@@ -221,7 +271,7 @@ async function captureContinueCodingSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const continueCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const continuePage = await continueCtx.newPage();
         await continuePage.goto(`${baseUrl}/#saved-games?mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -230,8 +280,8 @@ async function captureContinueCodingSnapshots(browser, baseUrl, results) {
         await continuePage.waitForSelector('.saved-game-menu:not(.hidden)');
         await continuePage.waitForTimeout(300);
 
-        const step1Path = path.join(OUTPUT_DIR, `continue-coding-step1-menu-${vp.name}.png`);
-        await continuePage.screenshot({ path: step1Path, fullPage: true });
+        const step1Path = proofPath(`continue-coding-step1-menu-${vp.name}.png`);
+        await continuePage.screenshot({ path: step1Path, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'continue-coding-step1-menu',
             viewport: vp.name,
@@ -249,8 +299,8 @@ async function captureContinueCodingSnapshots(browser, baseUrl, results) {
             await continuePage.waitForSelector('#video-coding-panel:not(.hidden)');
             await continuePage.waitForTimeout(300);
 
-            const step2Path = path.join(OUTPUT_DIR, `continue-coding-step2-active-${vp.name}.png`);
-            await continuePage.screenshot({ path: step2Path, fullPage: true });
+            const step2Path = proofPath(`continue-coding-step2-active-${vp.name}.png`);
+            await continuePage.screenshot({ path: step2Path, fullPage: shouldCaptureFullPage(vp) });
             results.push({
                 name: 'continue-coding-step2-active',
                 viewport: vp.name,
@@ -268,7 +318,7 @@ async function captureAppendXmlSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const appendCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const appendPage = await appendCtx.newPage();
         await appendPage.goto(`${baseUrl}/#saved-games?mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -293,8 +343,8 @@ async function captureAppendXmlSnapshots(browser, baseUrl, results) {
         await appendPage.waitForSelector('#previewModal:not(.hidden)');
         await appendPage.waitForTimeout(300);
 
-        const appendModalPath = path.join(OUTPUT_DIR, `append-xml-preview-modal-${vp.name}.png`);
-        await appendPage.screenshot({ path: appendModalPath, fullPage: true });
+        const appendModalPath = proofPath(`append-xml-preview-modal-${vp.name}.png`);
+        await appendPage.screenshot({ path: appendModalPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'append-xml-preview-modal',
             viewport: vp.name,
@@ -311,15 +361,15 @@ async function snapshotNewVideoTeamDialog(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const ctx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const page = await ctx.newPage();
         await page.goto(`${baseUrl}/timeline-video.html?new=video`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#teamSetupModal:not(.hidden)');
         await page.waitForTimeout(300);
 
-        const dialogPath = path.join(OUTPUT_DIR, `video-new-match-teams-${vp.name}.png`);
-        await page.screenshot({ path: dialogPath, fullPage: true });
+        const dialogPath = proofPath(`video-new-match-teams-${vp.name}.png`);
+        await page.screenshot({ path: dialogPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'video-new-match-teams',
             viewport: vp.name,
@@ -333,8 +383,8 @@ async function snapshotNewVideoTeamDialog(browser, baseUrl, results) {
         await page.waitForSelector('#edit-match-teams-btn:not(.hidden)');
         await page.waitForTimeout(300);
 
-        const stripPath = path.join(OUTPUT_DIR, `video-new-match-strip-${vp.name}.png`);
-        await page.screenshot({ path: stripPath, fullPage: true });
+        const stripPath = proofPath(`video-new-match-strip-${vp.name}.png`);
+        await page.screenshot({ path: stripPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'video-new-match-strip',
             viewport: vp.name,
@@ -347,8 +397,8 @@ async function snapshotNewVideoTeamDialog(browser, baseUrl, results) {
         await page.waitForFunction(() => document.getElementById('edit-match-teams-btn')?.classList.contains('hidden'));
         await page.waitForTimeout(300);
 
-        const taggedPath = path.join(OUTPUT_DIR, `video-new-match-tagged-${vp.name}.png`);
-        await page.screenshot({ path: taggedPath, fullPage: true });
+        const taggedPath = proofPath(`video-new-match-tagged-${vp.name}.png`);
+        await page.screenshot({ path: taggedPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'video-new-match-tagged',
             viewport: vp.name,
@@ -368,8 +418,8 @@ async function snapshotVideoCodingSplitAndNote(videoPage, vp, results) {
     await videoPage.waitForSelector('#timeline-panel-header', { state: 'visible' });
     await videoPage.waitForTimeout(300);
 
-    const splitModePath = path.join(OUTPUT_DIR, `video-coding-split-mode-${vp.name}.png`);
-    await videoPage.screenshot({ path: splitModePath, fullPage: true });
+    const splitModePath = proofPath(`video-coding-split-mode-${vp.name}.png`);
+    await videoPage.screenshot({ path: splitModePath, fullPage: shouldCaptureFullPage(vp) });
 
     results.push({
         name: 'video-coding-split-mode',
@@ -390,15 +440,15 @@ async function snapshotVideoCodingSplitAndNote(videoPage, vp, results) {
         }
     } catch {}
 
-    const videoCodingActivePath = path.join(OUTPUT_DIR, `video-coding-active-${vp.name}.png`);
-    await videoPage.screenshot({ path: videoCodingActivePath, fullPage: true });
+    const videoCodingActivePath = proofPath(`video-coding-active-${vp.name}.png`);
+    await videoPage.screenshot({ path: videoCodingActivePath, fullPage: shouldCaptureFullPage(vp) });
 }
 
 async function captureVideoCodingInteractionSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const videoCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const videoPage = await videoCtx.newPage();
         await videoPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample&mode=tag`, { waitUntil: 'domcontentloaded' });
@@ -409,8 +459,8 @@ async function captureVideoCodingInteractionSnapshots(browser, baseUrl, results)
         if (shotBtn) await shotBtn.click();
         await videoPage.waitForTimeout(300);
 
-        const taggingModePath = path.join(OUTPUT_DIR, `video-coding-tagging-mode-${vp.name}.png`);
-        await videoPage.screenshot({ path: taggingModePath, fullPage: true });
+        const taggingModePath = proofPath(`video-coding-tagging-mode-${vp.name}.png`);
+        await videoPage.screenshot({ path: taggingModePath, fullPage: shouldCaptureFullPage(vp) });
 
         await snapshotVideoCodingSplitAndNote(videoPage, vp, results);
 
@@ -422,7 +472,7 @@ async function captureZoneSuffixSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const zoneCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const zonePage = await zoneCtx.newPage();
         await zonePage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample&mode=tag`, { waitUntil: 'domcontentloaded' });
@@ -433,8 +483,8 @@ async function captureZoneSuffixSnapshots(browser, baseUrl, results) {
             return `${label('t1-bs')}|${label('t2-bs')}|${label('t1-shot')}` === 'BS1|BS4|SHOT';
         });
 
-        const zone1Path = path.join(OUTPUT_DIR, `video-zone-step1-zone1-${vp.name}.png`);
-        await zonePage.screenshot({ path: zone1Path, fullPage: true });
+        const zone1Path = proofPath(`video-zone-step1-zone1-${vp.name}.png`);
+        await zonePage.screenshot({ path: zone1Path, fullPage: shouldCaptureFullPage(vp) });
         const zone1Stats = fs.statSync(zone1Path);
         results.push({
             name: 'video-zone-step1-zone1',
@@ -450,8 +500,8 @@ async function captureZoneSuffixSnapshots(browser, baseUrl, results) {
             return `${label('t1-bs')}|${label('t2-bs')}|${label('t1-shot')}` === 'BS3|BS2|SHOT';
         });
 
-        const zone3Path = path.join(OUTPUT_DIR, `video-zone-step2-zone3-${vp.name}.png`);
-        await zonePage.screenshot({ path: zone3Path, fullPage: true });
+        const zone3Path = proofPath(`video-zone-step2-zone3-${vp.name}.png`);
+        await zonePage.screenshot({ path: zone3Path, fullPage: shouldCaptureFullPage(vp) });
         const zone3Stats = fs.statSync(zone3Path);
         results.push({
             name: 'video-zone-step2-zone3',
@@ -461,8 +511,8 @@ async function captureZoneSuffixSnapshots(browser, baseUrl, results) {
             bytes: zone3Stats.size
         });
 
-        const shotPath = path.join(OUTPUT_DIR, `video-zone-step3-shot-${vp.name}.png`);
-        await zonePage.screenshot({ path: shotPath, fullPage: true });
+        const shotPath = proofPath(`video-zone-step3-shot-${vp.name}.png`);
+        await zonePage.screenshot({ path: shotPath, fullPage: shouldCaptureFullPage(vp) });
         const shotStats = fs.statSync(shotPath);
         results.push({
             name: 'video-zone-step3-shot',
@@ -480,7 +530,7 @@ async function captureVideoUrlAttachmentSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const urlCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const urlPage = await urlCtx.newPage();
 
@@ -494,23 +544,23 @@ async function captureVideoUrlAttachmentSnapshots(browser, baseUrl, results) {
         await urlPage.fill('#video-url-input', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4');
         await urlPage.waitForTimeout(300);
 
-        const step1Path = path.join(OUTPUT_DIR, `video-url-step1-modal-${vp.name}.png`);
-        await urlPage.screenshot({ path: step1Path, fullPage: true });
+        const step1Path = proofPath(`video-url-step1-modal-${vp.name}.png`);
+        await urlPage.screenshot({ path: step1Path, fullPage: shouldCaptureFullPage(vp) });
 
         await urlPage.click('#submit-attach-url-btn');
         await urlPage.waitForSelector('#attach-video-modal', { state: 'hidden' });
         await urlPage.waitForSelector('#video-stage-empty-overlay', { state: 'hidden' });
         await urlPage.waitForTimeout(500);
 
-        const step2Path = path.join(OUTPUT_DIR, `video-url-step2-attached-${vp.name}.png`);
-        await urlPage.screenshot({ path: step2Path, fullPage: true });
+        const step2Path = proofPath(`video-url-step2-attached-${vp.name}.png`);
+        await urlPage.screenshot({ path: step2Path, fullPage: shouldCaptureFullPage(vp) });
 
         await urlPage.goto(`${baseUrl}/timeline-video.html?game=sample-game`, { waitUntil: 'domcontentloaded' });
         await urlPage.waitForSelector('#video-stage-empty-overlay', { state: 'hidden' });
         await urlPage.waitForTimeout(500);
 
-        const step3Path = path.join(OUTPUT_DIR, `video-url-step3-reload-${vp.name}.png`);
-        await urlPage.screenshot({ path: step3Path, fullPage: true });
+        const step3Path = proofPath(`video-url-step3-reload-${vp.name}.png`);
+        await urlPage.screenshot({ path: step3Path, fullPage: shouldCaptureFullPage(vp) });
 
         await urlCtx.close();
     }
@@ -525,8 +575,8 @@ async function runSweepScopeAndDock(sweepPage, vp) {
     await sweepPage.waitForSelector('#sweep-scope-options button');
     await sweepPage.waitForTimeout(300);
 
-    const sweepScopePath = path.join(OUTPUT_DIR, `timeline-video-sweep-scope-${vp.name}.png`);
-    await sweepPage.screenshot({ path: sweepScopePath, fullPage: true });
+    const sweepScopePath = proofPath(`timeline-video-sweep-scope-${vp.name}.png`);
+    await sweepPage.screenshot({ path: sweepScopePath, fullPage: shouldCaptureFullPage(vp) });
 
     const firstScopeOption = await sweepPage.$('#sweep-scope-options button');
     await firstScopeOption?.click();
@@ -534,8 +584,8 @@ async function runSweepScopeAndDock(sweepPage, vp) {
     await sweepPage.waitForSelector('.sweep-action-card');
     await sweepPage.waitForTimeout(300);
 
-    const sweepModePath = path.join(OUTPUT_DIR, `timeline-video-sweep-${vp.name}.png`);
-    await sweepPage.screenshot({ path: sweepModePath, fullPage: true });
+    const sweepModePath = proofPath(`timeline-video-sweep-${vp.name}.png`);
+    await sweepPage.screenshot({ path: sweepModePath, fullPage: shouldCaptureFullPage(vp) });
 
     const firstCard = await sweepPage.$('.sweep-action-card');
     await firstCard?.click();
@@ -552,22 +602,22 @@ async function captureLabelSweepSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const sweepCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const sweepPage = await sweepCtx.newPage();
 
         await sweepPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
         await runSweepScopeAndDock(sweepPage, vp);
 
-        const labelledPath = path.join(OUTPUT_DIR, `timeline-video-labelled-timeline-${vp.name}.png`);
-        await sweepPage.screenshot({ path: labelledPath, fullPage: true });
+        const labelledPath = proofPath(`timeline-video-labelled-timeline-${vp.name}.png`);
+        await sweepPage.screenshot({ path: labelledPath, fullPage: shouldCaptureFullPage(vp) });
 
         const unlabelledBtn = await sweepPage.$('#show-unlabelled');
         if (unlabelledBtn) await unlabelledBtn.click();
         await sweepPage.waitForTimeout(300);
 
-        const unlabelledFilterPath = path.join(OUTPUT_DIR, `timeline-video-unlabelled-filter-${vp.name}.png`);
-        await sweepPage.screenshot({ path: unlabelledFilterPath, fullPage: true });
+        const unlabelledFilterPath = proofPath(`timeline-video-unlabelled-filter-${vp.name}.png`);
+        await sweepPage.screenshot({ path: unlabelledFilterPath, fullPage: shouldCaptureFullPage(vp) });
 
         await sweepCtx.close();
     }
@@ -577,7 +627,7 @@ async function captureHelpJumpSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const helpContext = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const helpPage = await helpContext.newPage();
 
@@ -593,28 +643,28 @@ async function captureHelpJumpSnapshots(browser, baseUrl, results) {
         const isHelpStillVisible = await helpPage.$eval('#help-view', el => !el.classList.contains('hidden'));
         if (!isHelpStillVisible) throw new Error('Help view was navigated away after clicking Board Configuration jump link!');
 
-        const jumpConfigPath = path.join(OUTPUT_DIR, `help-jump-configuration-${vp.name}.png`);
+        const jumpConfigPath = proofPath(`help-jump-configuration-${vp.name}.png`);
         await helpPage.screenshot({ path: jumpConfigPath, fullPage: false });
 
         const sweepJump = await helpPage.$('#help-jump-bar a[href*="help-sweep-metadata-title"]');
         await sweepJump?.click();
         await helpPage.waitForTimeout(1200);
 
-        const jumpSweepPath = path.join(OUTPUT_DIR, `help-jump-sweep-${vp.name}.png`);
+        const jumpSweepPath = proofPath(`help-jump-sweep-${vp.name}.png`);
         await helpPage.screenshot({ path: jumpSweepPath, fullPage: false });
 
         const modesJump = await helpPage.$('#help-jump-bar a[href*="help-overview-heading"]');
         await modesJump?.click();
         await helpPage.waitForTimeout(1200);
 
-        const jumpModesPath = path.join(OUTPUT_DIR, `help-jump-coding-modes-${vp.name}.png`);
+        const jumpModesPath = proofPath(`help-jump-coding-modes-${vp.name}.png`);
         await helpPage.screenshot({ path: jumpModesPath, fullPage: false });
 
         await helpPage.goto(`${baseUrl}/#help-configuration-title`, { waitUntil: 'domcontentloaded' });
         await helpPage.waitForSelector('#help-view:not(.hidden)');
         await helpPage.waitForTimeout(1000);
 
-        const directAnchorPath = path.join(OUTPUT_DIR, `help-direct-anchor-${vp.name}.png`);
+        const directAnchorPath = proofPath(`help-direct-anchor-${vp.name}.png`);
         await helpPage.screenshot({ path: directAnchorPath, fullPage: false });
 
         await helpContext.close();
@@ -622,7 +672,7 @@ async function captureHelpJumpSnapshots(browser, baseUrl, results) {
 }
 
 async function captureBoardImportSnapshots(browser, baseUrl, results) {
-    const sampleImportBoardPath = path.join(OUTPUT_DIR, 'sample-coach-board.json');
+    const sampleImportBoardPath = proofPath('sample-coach-board.json');
     const sampleImportData = {
         name: 'Under-16 Pressing',
         zones: { values: ['1', '2', '3', '4'], default: '1', perspective: 'mirrored' },
@@ -637,7 +687,7 @@ async function captureBoardImportSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const importContext = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const importPage = await importContext.newPage();
 
@@ -648,15 +698,15 @@ async function captureBoardImportSnapshots(browser, baseUrl, results) {
         await importPage.setInputFiles('#boardFileInput', sampleImportBoardPath);
         await importPage.waitForTimeout(500);
 
-        const configImportPath = path.join(OUTPUT_DIR, `configure-imported-board-${vp.name}.png`);
-        await importPage.screenshot({ path: configImportPath, fullPage: true });
+        const configImportPath = proofPath(`configure-imported-board-${vp.name}.png`);
+        await importPage.screenshot({ path: configImportPath, fullPage: shouldCaptureFullPage(vp) });
 
         await importPage.goto(`${baseUrl}/#event-capture`, { waitUntil: 'domcontentloaded' });
         await importPage.waitForSelector('#boardSelect');
         await importPage.waitForTimeout(500);
 
-        const captureImportPath = path.join(OUTPUT_DIR, `event-capture-imported-board-${vp.name}.png`);
-        await importPage.screenshot({ path: captureImportPath, fullPage: true });
+        const captureImportPath = proofPath(`event-capture-imported-board-${vp.name}.png`);
+        await importPage.screenshot({ path: captureImportPath, fullPage: shouldCaptureFullPage(vp) });
 
         await importContext.close();
     }
@@ -666,7 +716,7 @@ async function captureCompoundChordSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const chordContext = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const chordPage = await chordContext.newPage();
 
@@ -689,14 +739,14 @@ async function captureCompoundChordSnapshots(browser, baseUrl, results) {
         await chordPage.waitForSelector('#chordThumbDock:not(.hidden)', { timeout: 5000 });
         await chordPage.waitForTimeout(200);
 
-        const activeThumbPath = path.join(OUTPUT_DIR, `live-capture-chord-active-${vp.name}.png`);
+        const activeThumbPath = proofPath(`live-capture-chord-active-${vp.name}.png`);
         await chordPage.screenshot({ path: activeThumbPath, fullPage: false });
 
         const leftPill = await chordPage.waitForSelector('#chordPillsContainer [data-chord-key="1"]', { timeout: 3000 });
         await leftPill.click();
         await chordPage.waitForTimeout(300);
 
-        const resolvedThumbPath = path.join(OUTPUT_DIR, `live-capture-chord-resolved-${vp.name}.png`);
+        const resolvedThumbPath = proofPath(`live-capture-chord-resolved-${vp.name}.png`);
         await chordPage.screenshot({ path: resolvedThumbPath, fullPage: false });
 
         await chordContext.close();
@@ -704,7 +754,7 @@ async function captureCompoundChordSnapshots(browser, baseUrl, results) {
 
     const videoChordCtx = await browser.newContext({
         viewport: { width: 1280, height: 800 },
-        deviceScaleFactor: 2
+        deviceScaleFactor: CLI_OPTIONS.scale
     });
     const videoChordPage = await videoChordCtx.newPage();
     await videoChordPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mode=tag`, { waitUntil: 'domcontentloaded' });
@@ -714,13 +764,13 @@ async function captureCompoundChordSnapshots(browser, baseUrl, results) {
     await videoChordPage.waitForSelector('#video-chord-dock:not(.hidden)');
     await videoChordPage.waitForTimeout(200);
 
-    const videoActiveChordPath = path.join(OUTPUT_DIR, 'video-coding-chord-active-desktop.png');
+    const videoActiveChordPath = proofPath('video-coding-chord-active-desktop.png');
     await videoChordPage.screenshot({ path: videoActiveChordPath, fullPage: false });
 
     await videoChordPage.keyboard.press('1');
     await videoChordPage.waitForTimeout(300);
 
-    const videoResolvedChordPath = path.join(OUTPUT_DIR, 'video-coding-chord-resolved-desktop.png');
+    const videoResolvedChordPath = proofPath('video-coding-chord-resolved-desktop.png');
     await videoChordPage.screenshot({ path: videoResolvedChordPath, fullPage: false });
 
     await videoChordCtx.close();
@@ -730,14 +780,14 @@ async function captureVideoAlignmentSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const alignCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const alignPage = await alignCtx.newPage();
         await alignPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
         await alignPage.waitForSelector('#timeline-events .timeline-event');
         await alignPage.waitForTimeout(300);
 
-        const cleanLogPath = path.join(OUTPUT_DIR, `timeline-events-clean-${vp.name}.png`);
+        const cleanLogPath = proofPath(`timeline-events-clean-${vp.name}.png`);
         await alignPage.screenshot({ path: cleanLogPath, fullPage: false });
         results.push({
             name: 'timeline-events-clean',
@@ -753,7 +803,7 @@ async function captureVideoAlignmentSnapshots(browser, baseUrl, results) {
             await alignPage.waitForSelector('.timeline-event-more-menu:not(.hidden)');
             await alignPage.waitForTimeout(200);
 
-            const moreMenuPath = path.join(OUTPUT_DIR, `timeline-event-more-menu-${vp.name}.png`);
+            const moreMenuPath = proofPath(`timeline-event-more-menu-${vp.name}.png`);
             await alignPage.screenshot({ path: moreMenuPath, fullPage: false });
             results.push({
                 name: 'timeline-event-more-menu',
@@ -781,7 +831,7 @@ async function captureVideoAlignmentSnapshots(browser, baseUrl, results) {
             await alignPage.waitForSelector('#align-video-modal:not(.hidden)');
             await alignPage.waitForTimeout(200);
 
-            const modalPath = path.join(OUTPUT_DIR, `align-video-modal-${vp.name}.png`);
+            const modalPath = proofPath(`align-video-modal-${vp.name}.png`);
             await alignPage.screenshot({ path: modalPath, fullPage: false });
             results.push({
                 name: 'align-video-modal',
@@ -800,7 +850,7 @@ async function capturePresentationSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const presCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const presPage = await presCtx.newPage();
         await presPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -811,7 +861,7 @@ async function capturePresentationSnapshots(browser, baseUrl, results) {
         await presPage.waitForSelector('#playlist-controls:not(.hidden)');
         await presPage.waitForTimeout(300);
 
-        const presPath = path.join(OUTPUT_DIR, `presentation-mode-active-${vp.name}.png`);
+        const presPath = proofPath(`presentation-mode-active-${vp.name}.png`);
         await presPage.screenshot({ path: presPath, fullPage: false });
         results.push({
             name: 'presentation-mode-active',
@@ -829,7 +879,7 @@ async function capturePlaylistSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const plCtx = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const plPage = await plCtx.newPage();
         await plPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -843,7 +893,7 @@ async function capturePlaylistSnapshots(browser, baseUrl, results) {
         await plPage.click('.playlist-popover .playlist-popover-footer button[type="submit"]');
         await plPage.waitForTimeout(250);
 
-        const popoverPath = path.join(OUTPUT_DIR, `playlist-save-popover-${vp.name}.png`);
+        const popoverPath = proofPath(`playlist-save-popover-${vp.name}.png`);
         await plPage.screenshot({ path: popoverPath, fullPage: false });
         results.push({
             name: 'playlist-save-popover',
@@ -862,7 +912,7 @@ async function capturePlaylistSnapshots(browser, baseUrl, results) {
         }
         await plPage.waitForTimeout(250);
 
-        const filteredPath = path.join(OUTPUT_DIR, `playlist-dropdown-filtered-${vp.name}.png`);
+        const filteredPath = proofPath(`playlist-dropdown-filtered-${vp.name}.png`);
         await plPage.screenshot({ path: filteredPath, fullPage: false });
         results.push({
             name: 'playlist-dropdown-filtered',
@@ -880,15 +930,15 @@ async function captureSequenceSpikeSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const context = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const page = await context.newPage();
         await page.goto(`${baseUrl}/spike/sequences/`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#export-sequences-btn', { timeout: 10000 });
         await page.waitForTimeout(300);
 
-        const reportPath = path.join(OUTPUT_DIR, `sequence-spike-sample-${vp.name}.png`);
-        await page.screenshot({ path: reportPath, fullPage: true });
+        const reportPath = proofPath(`sequence-spike-sample-${vp.name}.png`);
+        await page.screenshot({ path: reportPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'sequence-spike-sample',
             viewport: vp.name,
@@ -897,8 +947,8 @@ async function captureSequenceSpikeSnapshots(browser, baseUrl, results) {
             bytes: fs.statSync(reportPath).size
         });
 
-        const shownPath = path.join(OUTPUT_DIR, `sequence-spike-export-shown-${vp.name}.png`);
-        await page.screenshot({ path: shownPath, fullPage: true });
+        const shownPath = proofPath(`sequence-spike-export-shown-${vp.name}.png`);
+        await page.screenshot({ path: shownPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'sequence-spike-export-shown',
             viewport: vp.name,
@@ -913,8 +963,8 @@ async function captureSequenceSpikeSnapshots(browser, baseUrl, results) {
             return button && button.textContent.includes('Export selected (1)');
         });
 
-        const selectedPath = path.join(OUTPUT_DIR, `sequence-spike-export-selected-${vp.name}.png`);
-        await page.screenshot({ path: selectedPath, fullPage: true });
+        const selectedPath = proofPath(`sequence-spike-export-selected-${vp.name}.png`);
+        await page.screenshot({ path: selectedPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'sequence-spike-export-selected',
             viewport: vp.name,
@@ -937,7 +987,7 @@ async function captureSequenceSavedGameSnapshots(browser, baseUrl, results) {
     for (const vp of VIEWPORTS) {
         const savedContext = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const savedPage = await savedContext.newPage();
         await savedPage.goto(`${baseUrl}/#saved-games?mock=sample`, { waitUntil: 'domcontentloaded' });
@@ -947,8 +997,8 @@ async function captureSequenceSavedGameSnapshots(browser, baseUrl, results) {
             const badge = document.getElementById('current-match-badge');
             return badge && badge.textContent.includes('FIRE');
         });
-        const savedPath = path.join(OUTPUT_DIR, `sequence-spike-saved-game-${vp.name}.png`);
-        await savedPage.screenshot({ path: savedPath, fullPage: true });
+        const savedPath = proofPath(`sequence-spike-saved-game-${vp.name}.png`);
+        await savedPage.screenshot({ path: savedPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'sequence-spike-saved-game',
             viewport: vp.name,
@@ -960,7 +1010,7 @@ async function captureSequenceSavedGameSnapshots(browser, baseUrl, results) {
 
         const quietContext = await browser.newContext({
             viewport: { width: vp.width, height: vp.height },
-            deviceScaleFactor: 2
+            deviceScaleFactor: CLI_OPTIONS.scale
         });
         const quietPage = await quietContext.newPage();
         await quietPage.addInitScript(game => {
@@ -971,8 +1021,8 @@ async function captureSequenceSavedGameSnapshots(browser, baseUrl, results) {
             const badge = document.getElementById('current-match-badge');
             return badge && badge.textContent === 'Quiet match';
         });
-        const quietPath = path.join(OUTPUT_DIR, `sequence-spike-no-entries-${vp.name}.png`);
-        await quietPage.screenshot({ path: quietPath, fullPage: true });
+        const quietPath = proofPath(`sequence-spike-no-entries-${vp.name}.png`);
+        await quietPage.screenshot({ path: quietPath, fullPage: shouldCaptureFullPage(vp) });
         results.push({
             name: 'sequence-spike-no-entries',
             viewport: vp.name,
@@ -988,7 +1038,7 @@ async function captureNavMenuSnapshot(browser, baseUrl, results, { name, urlPath
     const vp = VIEWPORTS.find(viewport => viewport.name === 'mobile');
     const context = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
-        deviceScaleFactor: 2
+        deviceScaleFactor: CLI_OPTIONS.scale
     });
     const page = await context.newPage();
     await page.goto(`${baseUrl}${urlPath}`, { waitUntil: 'domcontentloaded' });
@@ -1004,7 +1054,7 @@ async function captureNavMenuSnapshot(browser, baseUrl, results, { name, urlPath
     await page.waitForTimeout(250);
 
     const fileName = `${name}-${vp.name}.png`;
-    const filePath = path.join(OUTPUT_DIR, fileName);
+    const filePath = proofPath(fileName);
     await page.screenshot({ path: filePath, fullPage: false });
     results.push({
         name,
@@ -1037,7 +1087,7 @@ async function captureNavMenuSnapshots(browser, baseUrl, results) {
 async function captureDiffPreviewSnapshot(browser, baseUrl) {
     const diffContext = await browser.newContext({
         viewport: { width: 1280, height: 800 },
-        deviceScaleFactor: 2
+        deviceScaleFactor: CLI_OPTIONS.scale
     });
     const diffPage = await diffContext.newPage();
     const diffUrl = `${baseUrl}/dev/preview?state=adelaide-fire&mock=pc-counter`;
@@ -1062,52 +1112,138 @@ async function captureDiffPreviewSnapshot(browser, baseUrl) {
     await diffContext.close();
 }
 
-async function runSnapshots() {
-    const server = createStaticServer(SRC_DIR);
+const SNAPSHOT_SUITES = [
+    { key: 'team-setup', tags: ['team-setup', 'event-capture-team-setup'], run: captureTeamSetupSnapshots },
+    { key: 'dropdown', tags: ['dropdown', 'create-match-dropdown'], run: captureDropdownSnapshots },
+    { key: 'cloud-sync', tags: ['cloud-sync'], run: captureCloudSyncSnapshots },
+    { key: 'continue-coding', tags: ['continue-coding'], run: captureContinueCodingSnapshots },
+    { key: 'append-xml', tags: ['append-xml'], run: captureAppendXmlSnapshots },
+    { key: 'video-coding', tags: ['video-coding-interaction', 'video-coding-split', 'video-coding-tagging'], run: captureVideoCodingInteractionSnapshots },
+    { key: 'video-new-match', tags: ['video-new-match'], run: snapshotNewVideoTeamDialog },
+    { key: 'video-zone', tags: ['video-zone', 'zone-suffix'], run: captureZoneSuffixSnapshots },
+    { key: 'video-url', tags: ['video-url', 'attach-video'], run: captureVideoUrlAttachmentSnapshots },
+    { key: 'sweep', tags: ['sweep', 'label-sweep'], run: captureLabelSweepSnapshots },
+    { key: 'help-jump', tags: ['help-jump', 'help-direct-anchor'], run: captureHelpJumpSnapshots },
+    { key: 'board-import', tags: ['board-import', 'imported-board'], run: captureBoardImportSnapshots },
+    { key: 'chord', tags: ['chord', 'compound-chord'], run: captureCompoundChordSnapshots },
+    { key: 'alignment', tags: ['alignment', 'align-video', 'timeline-event-more'], run: captureVideoAlignmentSnapshots },
+    { key: 'presentation', tags: ['presentation'], run: capturePresentationSnapshots },
+    { key: 'playlist', tags: ['playlist'], run: capturePlaylistSnapshots },
+    { key: 'sequence-spike', tags: ['sequence-spike', 'sequences'], run: captureSequenceSpikeSnapshots },
+    { key: 'sequence-saved', tags: ['sequence-saved', 'sequences'], run: captureSequenceSavedGameSnapshots },
+    { key: 'nav-menu', tags: ['nav-menu'], run: captureNavMenuSnapshots },
+    { key: 'diff', tags: ['diff'], optInOnly: true, run: (browser, baseUrl) => captureDiffPreviewSnapshot(browser, baseUrl) }
+];
 
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const port = server.address().port;
-    const baseUrl = `http://127.0.0.1:${port}`;
+function matchesAnyToken(candidates, filters) {
+    return filters.some(token => candidates.some(candidate => candidate.toLowerCase().includes(token)));
+}
 
-    console.log(`[visual-snapshot] Local dev server running at ${baseUrl}`);
-
-    if (!fs.existsSync(OUTPUT_DIR)) {
-        fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+function resolveSnapshotPlan(filters) {
+    if (filters.length === 0) {
+        return {
+            screens: DEFAULT_SCREENS,
+            suites: SNAPSHOT_SUITES.filter(suite => !suite.optInOnly)
+        };
     }
+    const includeAllStandard = filters.includes('standard');
+    const screens = includeAllStandard
+        ? DEFAULT_SCREENS
+        : DEFAULT_SCREENS.filter(screen => matchesAnyToken([screen.name, screen.path], filters));
+    const suites = SNAPSHOT_SUITES.filter(suite => matchesAnyToken([suite.key, ...suite.tags], filters));
+    return { screens, suites };
+}
+
+function printAvailableSuites() {
+    console.log('Standard screens (--filter <name>):');
+    for (const screen of DEFAULT_SCREENS) {
+        console.log(`  - ${screen.name} (${screen.path})`);
+    }
+    console.log('\nInteractive suites (--filter <key>):');
+    for (const suite of SNAPSHOT_SUITES) {
+        const suffix = suite.optInOnly ? ' [opt-in only]' : '';
+        console.log(`  - ${suite.key}${suffix} (tags: ${suite.tags.join(', ')})`);
+    }
+}
+
+async function runTasksWithConcurrency(tasks, concurrency) {
+    let nextIndex = 0;
+    const workerCount = Math.min(concurrency, tasks.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+        while (nextIndex < tasks.length) {
+            const current = nextIndex++;
+            await tasks[current]();
+        }
+    });
+    await Promise.all(workers);
+}
+
+function pruneStalePngs(keepSet) {
+    const pngEntries = fs.readdirSync(OUTPUT_DIR).filter(entry => entry.endsWith('.png'));
+    const toRemove = pngEntries.filter(entry => !keepSet.has(entry));
+    for (const entry of toRemove) {
+        fs.unlinkSync(path.join(OUTPUT_DIR, entry));
+    }
+    return toRemove.length;
+}
+
+function ensureOutputDir() {
+    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+    if (CLI_OPTIONS.clean) {
+        pruneStalePngs(new Set());
+    }
+}
+
+function logSnapshotSummary(results, startedAtMs, prunedCount) {
+    const elapsedSec = ((Date.now() - startedAtMs) / 1000).toFixed(1);
+    const files = [...GENERATED_PNGS].sort();
+    console.log(`\n📸 Visual Snapshots Generated (${files.length} PNGs in ${elapsedSec}s, scale=${CLI_OPTIONS.scale}x):\n`);
+    if (results.length > 0) console.table(results);
+    console.log('Generated files in .visual-proof/:');
+    for (const file of files) console.log(`  .visual-proof/${file}`);
+    if (prunedCount > 0) console.log(`\n🧹 Pruned ${prunedCount} stale PNG(s) from .visual-proof/`);
+    console.log(`\nArtifacts saved in: ${OUTPUT_DIR}\n`);
+}
+
+function requireValidPlan(filters) {
+    const plan = resolveSnapshotPlan(filters);
+    if (plan.screens.length > 0 || plan.suites.length > 0) return plan;
+    console.error(`[visual-snapshot] No screens or suites matched --filter "${filters.join(',')}".`);
+    printAvailableSuites();
+    process.exit(1);
+}
+
+async function executeSnapshotPlan(plan) {
+    const startedAtMs = Date.now();
+    ensureOutputDir();
+
+    const server = createStaticServer(SRC_DIR);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    console.log(`[visual-snapshot] Local dev server running at ${baseUrl}`);
 
     const browser = await chromium.launch({ headless: true });
     const results = [];
-
     try {
-        await captureStandardScreens(browser, baseUrl, results);
-        await captureTeamSetupSnapshots(browser, baseUrl, results);
-        await captureDropdownSnapshots(browser, baseUrl, results);
-        await captureCloudSyncSnapshots(browser, baseUrl, results);
-        await captureContinueCodingSnapshots(browser, baseUrl, results);
-        await captureAppendXmlSnapshots(browser, baseUrl, results);
-        await captureVideoCodingInteractionSnapshots(browser, baseUrl, results);
-        await snapshotNewVideoTeamDialog(browser, baseUrl, results);
-        await captureZoneSuffixSnapshots(browser, baseUrl, results);
-        await captureVideoUrlAttachmentSnapshots(browser, baseUrl, results);
-        await captureLabelSweepSnapshots(browser, baseUrl, results);
-        await captureHelpJumpSnapshots(browser, baseUrl, results);
-        await captureBoardImportSnapshots(browser, baseUrl, results);
-        await captureCompoundChordSnapshots(browser, baseUrl, results);
-        await captureVideoAlignmentSnapshots(browser, baseUrl, results);
-        await capturePresentationSnapshots(browser, baseUrl, results);
-        await capturePlaylistSnapshots(browser, baseUrl, results);
-        await captureSequenceSpikeSnapshots(browser, baseUrl, results);
-        await captureSequenceSavedGameSnapshots(browser, baseUrl, results);
-        await captureNavMenuSnapshots(browser, baseUrl, results);
-        await captureDiffPreviewSnapshot(browser, baseUrl);
-
-        console.log('\n📸 Visual Snapshots Generated:\n');
-        console.table(results);
-        console.log(`\nArtifacts saved in: ${OUTPUT_DIR}\n`);
+        const tasks = [
+            ...plan.screens.map(screen => () => captureStandardScreens(browser, baseUrl, results, [screen])),
+            ...plan.suites.map(suite => () => suite.run(browser, baseUrl, results))
+        ];
+        await runTasksWithConcurrency(tasks, CLI_OPTIONS.concurrency);
+        const prunedCount = CLI_OPTIONS.filters.length === 0 ? pruneStalePngs(GENERATED_PNGS) : 0;
+        logSnapshotSummary(results, startedAtMs, prunedCount);
     } finally {
         await browser.close();
         await new Promise((resolve) => server.close(resolve));
     }
+}
+
+async function runSnapshots() {
+    if (CLI_OPTIONS.listOnly) {
+        printAvailableSuites();
+        return;
+    }
+    await executeSnapshotPlan(requireValidPlan(CLI_OPTIONS.filters));
 }
 
 runSnapshots().catch((err) => {

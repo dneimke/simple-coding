@@ -49,7 +49,7 @@ Do not track time manually. Measure **Cycle Latency** via Git branches:
    - Logic, state, and DOM changes begin with a failing Jest test in `tests/`. The task is finished when the test suite is green.
 4. **Step 4: Verification Optimization (Seeded URLs & Automated Visual Demos)**
    - **Direct Seeded URLs**: Query parameters (`?mock=active`, `?mock=sample`, `?seed=sample`) instantly initialize application state without clicking through setup modals or menus.
-   - **Automated Visual Snapshots**: `npm run test:visual` executes headless Chromium via Playwright, generating high-fidelity mobile (390px) and desktop (1280px) screenshots into `.visual-proof/`.
+   - **Automated Visual Snapshots**: `npm run test:visual` (supports `--filter <pattern>` and `--list`) executes headless Chromium via Playwright, generating viewport-clipped mobile (`390x844` fold proof) and desktop (`1280x800`) screenshots into `.visual-proof/`.
 
 ---
 
@@ -106,8 +106,8 @@ When the user provides feedback, a pain point, or a feature idea:
 1. **Trace `Tap 1 → Tap 2 → Tap 3` First**: Never implement an entry button without implementing the complete interactive flow behind it. The target user must never hit a technical dead-end or raw JSON fallback mid-journey.
 2. **Zero Developer Jargon in UI**: User copy must never mention `localStorage`, `JSON`, `factory default`, or internal state mechanics.
 3. **Test-First State Logic**: Pure state helpers and storage contracts must be verified via unit tests (`npm test`) before UI handoff.
-4. **Multi-State Visual Proof**: `npm run test:visual` must capture every interactive state of a new flow in `.visual-proof/*.png` (desktop + `390px` mobile)—never just the static initial route.
-5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. You must open and inspect every generated `.visual-proof/*.png` with `read_file` before replying. If primary actions are buried below the mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
+4. **Scoped Multi-State Visual Proof**: `npm run test:visual -- --filter <journey>` must capture every interactive state of the target flow in `.visual-proof/*.png` (desktop + `390x844` viewport-clipped mobile)—never just the static initial route.
+5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. You must open and inspect every `.visual-proof/*.png` generated for the contract's target journey with `read_file` before replying. If primary actions are cut off below the `390x844` mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
 
 ---
 

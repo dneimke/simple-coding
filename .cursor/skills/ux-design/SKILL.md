@@ -20,9 +20,9 @@ You are the **Principal Sideline UX Authority & Client-Side Architect** for the 
 Accept raw user feedback, bug notes, or feature sketches:
 1. **Contextualize Persona & Journey**:
    - Map immediately to the target persona (`Dedicated Analyst`, `Bench Coach / Manager`, `Drafted Helper`, `Self-Sufficient Head Coach`).
-   - Identify the target journey and direct seeded URL (e.g., `index.html#event-capture?mock=active`, `timeline-video.html?game=sample-game`).
+   - Identify the target journey, direct seeded URL, and `--filter` key from [`dispatch-contract.md`](../async-ux-pipeline/references/dispatch-contract.md).
 2. **Inspect Current Visual & Code State**:
-   - Check existing `.visual-proof/*.png` snapshots (especially `390px` mobile and `1280px` desktop) and inspect with `read_file`. If missing or stale, run `npm run test:visual` to see the actual screen geometry.
+   - Check relevant `.visual-proof/<journey>*.png` snapshots (`390x844` mobile and `1280x800` desktop) with `read_file`. If missing or stale, run `npm run test:visual -- --filter <journey>` (use `--list` to view keys) to capture only the relevant screens in seconds.
    - Inspect relevant DOM/state files in `src/` to understand existing behaviour and constraints.
 3. **Evaluate Sideline Ergonomics**: Note current above-the-fold density on `390px` mobile, touch target sizing (`--touch-min: 44px`), thumb reach, and sunlight contrast.
 
@@ -56,39 +56,7 @@ Do not make silent UX assumptions, and do not force the user to type paragraphs 
 
 ## Step 4: Lock the 5-Part Dispatch Contract (Engineering Brief)
 
-Once the UX questions are resolved, output the locked **5-Part Dispatch Contract** formatted as an execution-ready engineering brief for Phase 2 ([`/async-ux-pipeline`](../async-ux-pipeline/SKILL.md)):
-
-### Format Template:
-
-```markdown
-### 5-Part Dispatch Contract: <Feature / Bug Title>
-
-#### 1. Goal, Target Persona & Seeded Journey
-- Target Persona & User Impact: Who this serves and operational benefit.
-- Friction served: Friction 1 (game setup), Friction 2 (single-pass tagging), or Friction 3 (zero-render review). Name the bottleneck it removes. If none, this contract must not be locked unless the work restores an invariant or repairs a regression.
-- Journey & Seeded URL: (e.g. `index.html#event-capture?mock=active`, `timeline-video.html?game=sample-game`).
-- Push-Back Triage: Confirmation that the product gate, Eyes-on-Pitch, Persona Isolation, and Config-over-Code rules were validated.
-
-#### 2. Locked 3-Tap Sideline Journey
-- Tap 1 (Entry): Exact element, placement above 390px mobile fold, touch target $\ge 44\text{px}$ (`--touch-min`), and `src/styles.css` classes.
-- Tap 2 (Action): Interaction mechanics, instant visual feedback, and 1-tap undo/escape path (`Ctrl+Z` / cancel).
-- Tap 3 (Outcome): State persistence (`localStorage` draft/game) and $<0.5\text{s}$ non-blocking visual confirmation.
-
-#### 3. Component & State Architecture
-- Target Files: Exact paths to touch in `src/modules/*`, `src/styles.css`, and `tests/*`.
-- Design Tokens & Styling: Semantic classes (`btn-*`, `team-color-*`), `--touch-min`, Tailwind for layout/spacing only.
-- Invariants & Protected Contracts: Storage keys (`fieldHockeyGames_v1`, `fieldHockeyCaptureDraft_v1`, etc.), Sportscode XML schema (`<ALL_INSTANCES>`, `<ROWS>`), and zero developer jargon in UI copy.
-
-#### 4. Sideline Edge Cases & Traps
-- Environmental & Hardware: Sunlight contrast, 390px portrait viewport constraint, rapid multi-tap prevention/debouncing.
-- Resilience: Mid-quarter page reload/camera clock survival, offline handling, empty state behavior.
-- Traps to Avoid: Specific layout shifts, scroll-depth traps, or state bugs to watch out for.
-
-#### 5. Acceptance Criteria & Visual Proof Matrix
-- Deterministic Unit Tests: Specific test assertions to write first in `tests/` (`npm test`).
-- Playwright Visual Proof Matrix: Required state snapshots (`step-1`, `step-2`, etc. on Mobile 390px + Desktop 1280px) for `scripts/visual-snapshot.js` into `.visual-proof/`.
-- Acceptance Criteria (Gherkin): 2–3 Given/When/Then scenarios covering primary path and recovery/undo.
-```
+Once the UX questions are resolved, read [`../async-ux-pipeline/references/dispatch-contract.md`](../async-ux-pipeline/references/dispatch-contract.md) and output the locked **5-Part Dispatch Contract** using its exact 5-section template (including the exact `--filter <pattern>` command and `.visual-proof/*.png` filenames in Part 5).
 
 End by asking:
 > *"Contract locked. Ready for me to run `/async-ux-pipeline`?"*

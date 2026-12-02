@@ -1,42 +1,11 @@
 ---
-description: Phase 2 Autonomous Execution Pipeline rules for test-first, multi-state visual proof, and PR delivery.
+description: Phase 2 Autonomous Execution Pipeline. Follow .cursor/skills/async-ux-pipeline/SKILL.md when executing a locked 5-Part Dispatch Contract or shipping a UI/UX change end-to-end.
 globs: src/**/*, tests/**/*, scripts/**/*
 alwaysApply: false
 ---
 
-# Autonomous UX & Verification Pipeline Rules (Phase 2)
+# Autonomous UX & Verification Pipeline (Phase 2)
 
-Never optimize merely for "making the static screen pass tests." Optimize for the target persona completing their actual job from Tap 1 to completion without human QA intervention.
+When executing a locked 5-Part Dispatch Contract or shipping a UI/UX flow autonomously, read and follow [`.cursor/skills/async-ux-pipeline/SKILL.md`](../skills/async-ux-pipeline/SKILL.md).
 
-## Repository Binding
-Read `docs/core-friction-points.md` and the **Product gate** in `AGENTS.md` before changing code. If the work reduces none of the three frictions and is not an invariant repair or a regression fix, stop.
-Read `AGENTS.md` (personas, journeys, push-back rules, execution protocol) and `docs/design-language.md` before changing markup, CSS, or JavaScript.
-
-## Stage 1: Contract Check or Rapid 3-Tap Trace
-- If a 5-Part Dispatch Contract is already locked, execute autonomously Stage 2 -> Stage 5.
-- If invoked directly, audit current code and `.visual-proof/*.png` first, push back if unaligned, or output contract before coding.
-
-## Stage 2: Design Tokens, Ergonomics & Copy Hygiene
-- Primary Actions Above the Fold on `390px` mobile viewport; touch targets $\ge 44\text{px}$ (`--touch-min`).
-- Strict Design Tokens in `src/styles.css` (`btn-blue`, `team-color-*`), Tailwind for layout/spacing only.
-- Zero developer jargon in UI copy (`localStorage`, `JSON`, `factory default`, etc.).
-
-## Stage 3: Test-First State Verification
-- Write deterministic unit/state tests in `tests/` before or alongside UI changes.
-- `npm test` must be 100% green with exit code `0`.
-
-## Stage 4: Multi-State Visual Proof & Mandatory Vision Self-Audit
-- Use direct seeded URLs (`?mock=active`, `?mock=sample`, `?seed=sample`, `?mock=armed`).
-- Run `npm run test:visual` to snapshot multi-state flows into `.visual-proof/`.
-- **Mandatory Multimodal Self-Audit**: Open and inspect every generated `.visual-proof/*.png` with vision tools. Self-reject and fix any below-fold actions, unstyled elements, redundant banners, or jargon before handing back.
-
-## Stage 5: Local Guardrail Gate & Pull Request
-Every change ships through a pull request. Never commit or push to `main`.
-1. **Local Pre-PR Guardrail Gate (Catch locally before CI)**:
-   - Run `npm run typecheck` — verify zero TypeScript/JSDoc syntax errors (`tsc -p jsconfig.json`).
-   - Run `npx fallow audit --base origin/main` — verify zero introduced dead code, ghost exports, duplication, or quality gate violations against `origin/main`. Fix any introduced findings locally before pushing.
-2. **Branch & Commit**:
-   - Always branch from `main` using `feature/<short-name>`.
-   - Commit with a concise message describing the user benefit.
-3. **Open Pull Request**:
-   - Push the branch and open a PR against `main` using `gh pr create` (Persona & Journey, What Changed, Behaviour Preserved, Verification).
+Do not duplicate or diverge from that skill's stages, seeded URLs, scoped visual proof (`npm run test:visual -- --filter <pattern>`), multimodal self-audit, or pre-PR guardrail checks (`npm run guardrails`).
