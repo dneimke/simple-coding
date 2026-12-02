@@ -28,9 +28,9 @@ A bugfix or refactor is in scope when it restores one of those invariants or rep
 
 The hidden tax of AI-assisted engineering is **"glue toil"**: the human spending 45 minutes acting as middleware—typing long problem descriptions, debating layout in chat, refreshing dev servers, clicking through 4 screens to reproduce state, and manually testing edge cases.
 
-Our goal is **Two-Phase Asynchronous Dispatch**:
-1. **Phase 1: Interactive UX Authority (`/ux-design`)**: Drop a 2-second screenshot, question, or rough idea. The agent inspects current visual snapshots, challenges the idea against personas and push-back rules, grills you on edge cases via low-friction multiple-choice options (`ask_question`), and locks a **5-Part Dispatch Contract** without touching production code.
-2. **Phase 2: Autonomous Execution (`/async-ux-pipeline`)**: Once the contract is locked, dispatch `/async-ux-pipeline` and step away (to the garden or garage). Return to an open Pull Request with **green deterministic tests**, **automated visual snapshots**, and **clean guardrail audits** ready for a 5-second review and 1-tap merge.
+Our goal is **Two-Phase Asynchronous Dispatch** (via the global `ux-dispatch` plugin):
+1. **Phase 1: Interactive UX Authority (`/ux-contract`)**: Drop a 2-second screenshot, question, or rough idea. The agent inspects current visual snapshots, challenges the idea against personas and push-back rules, grills you on edge cases via low-friction multiple-choice options (`ask_question`), and locks a **5-Part Dispatch Contract** without touching production code.
+2. **Phase 2: Autonomous Execution (`/ux-ship`)**: Once the contract is locked, dispatch `/ux-ship` and step away (to the garden or garage). Return to an open Pull Request with **green deterministic tests**, **automated visual snapshots**, and **clean guardrail audits** ready for a 5-second review and 1-tap merge.
 
 ### Zero-Toil Measurement: Cycle Latency via Git Branches
 Do not track time manually. Measure **Cycle Latency** via Git branches:
@@ -57,10 +57,10 @@ Do not track time manually. Measure **Cycle Latency** via Git branches:
 
 When the user provides feedback, a pain point, or a feature idea:
 
-1. **(a) Contextualize** *(Phase 1: `.cursor/skills/ux-design/SKILL.md`)*: Identify which **Persona** and **Journey** below the input affects.
-2. **(b) Audit** *(Phase 1: `.cursor/skills/ux-design/SKILL.md`)*: Inspect the current visual snapshots (`.visual-proof/*.png`) and code behaviour against that persona's goal and constraints.
-3. **(c) Challenge or Design** *(Phase 1: `.cursor/skills/ux-design/SKILL.md`)*: Apply the **Push-Back Rules**. If the idea violates one or hurts another persona, push back and propose an alternative before writing code. Grill the user on blind spots via `ask_question` and lock the **5-Part Dispatch Contract**.
-4. **(d) Execute** *(Phase 2: `.cursor/skills/async-ux-pipeline/SKILL.md` or `.cursor/skills/board-config-generator/SKILL.md`)*: Once the contract is approved, execute test-first implementation, multi-state visual proof, vision self-audit, local guardrail gate (`typecheck` + `fallow audit`), and PR creation autonomously.
+1. **(a) Contextualize** *(Phase 1: `/ux-contract`)*: Identify which **Persona** and **Journey** below the input affects.
+2. **(b) Audit** *(Phase 1: `/ux-contract`)*: Inspect the current visual snapshots (`.visual-proof/*.png`) and code behaviour against that persona's goal and constraints.
+3. **(c) Challenge or Design** *(Phase 1: `/ux-contract`)*: Apply the **Push-Back Rules**. If the idea violates one or hurts another persona, push back and propose an alternative before writing code. Grill the user on blind spots via `ask_question` and lock the **5-Part Dispatch Contract**.
+4. **(d) Execute** *(Phase 2: `/ux-ship` or `.cursor/skills/board-config-generator/SKILL.md`)*: Once the contract is approved, execute test-first implementation, multi-state visual proof, vision self-audit, local guardrail gate (`npm run guardrails`, plus `npm run test:perf` for DOM/rendering changes), and PR creation autonomously.
 
 ---
 
@@ -77,15 +77,16 @@ When the user provides feedback, a pain point, or a feature idea:
 
 ## Core Journeys, Deep Links & Seeded URLs
 
-| Journey | Direct View URL | Instant Mock / Seed URL | Behavior |
-| :--- | :--- | :--- | :--- |
-| **1. Live Capture** | `index.html#event-capture` | `index.html#event-capture?mock=active` | Boots with 4 logged events, timer at 07:05, FIRE vs TIGERS teams loaded. |
-| **2. In-Game Log** | `index.html#log` | `index.html#log?mock=active` | Shows live recent events, undo/delete tabs without needing to click Start. |
-| **3. Saved Games** | `index.html#saved-games` | `index.html#saved-games?mock=sample` | Seeds sample game into storage so cards and export/review actions are live. |
-| **4. Saved Game Log** | `index.html#log/<id>` | `index.html#log/sample-game` | Read-only match log for `sample-game` (auto-seeded if missing). |
-| **5. Match Review** | `timeline-video.html?game=<id>` | `timeline-video.html?game=sample-game` | Loads timeline with 8 tactical events, favorites, and video player UI. |
-| **6. Configuration** | `index.html#configure` | `index.html#configure` | Visual button board customizer with protected templates and optional JSON view. |
-| **7. Video Coding / Continue Coding** | `timeline-video.html?game=<id>&mode=tag` | `timeline-video.html?game=sample-game&mode=tag` | Boots into Focus Tagging Mode with video player, 1-tap quick tags, speed controls, and auto-save enabled. |
+| Journey | Direct View URL | Instant Mock / Seed URL | `--filter` Keys (`npm run test:visual -- --filter <key>`) | Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Live Capture** | `index.html#event-capture` | `index.html#event-capture?mock=active` | `live-capture`, `chord`, `team-setup` | Boots with 4 logged events, timer at 07:05, FIRE vs TIGERS teams loaded. |
+| **2. In-Game Log** | `index.html#log` | `index.html#log?mock=active` | `in-game-log` | Shows live recent events, undo/delete tabs without needing to click Start. |
+| **3. Saved Games** | `index.html#saved-games` | `index.html#saved-games?mock=sample` | `saved-games`, `dropdown`, `cloud-sync`, `continue-coding`, `append-xml` | Seeds sample game into storage so cards and export/review actions are live. |
+| **4. Saved Game Log** | `index.html#log/<id>` | `index.html#log/sample-game` | `saved-game-log` | Read-only match log for `sample-game` (auto-seeded if missing). |
+| **5. Match Review** | `timeline-video.html?game=<id>` | `timeline-video.html?game=sample-game&mock=sample` | `match-review`, `video-url`, `sweep`, `alignment`, `presentation`, `playlist` | Loads timeline with 8 tactical events, favorites, and video player UI. |
+| **6. Configuration** | `index.html#configure` | `index.html#configure` | `configure`, `board-import` | Visual button board customizer with protected templates and optional JSON view. |
+| **7. Video Coding / Continue Coding** | `timeline-video.html?game=<id>&mode=tag` | `timeline-video.html?game=sample-game&mock=sample&mode=tag` | `video-coding`, `video-new-match`, `video-zone`, `chord` | Boots into Focus Tagging Mode with video player, 1-tap quick tags, speed controls, and auto-save enabled. |
+| **8. Help & Sequence Trial** | `index.html#help`, `spike/sequences/` | `index.html#help`, `spike/sequences/` | `help`, `help-jump`, `sequences`, `nav-menu` | Coding mode guides, anchor jumps, and attacking sequence clip-list exports. |
 
 ---
 
