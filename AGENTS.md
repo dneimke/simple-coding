@@ -4,9 +4,9 @@ Static client-side web app (`src/index.html`, `src/timeline-video.html`, ES6 mod
 
 ---
 
-## Product gate (binding)
+## Product Gate (Binding)
 
-simple-coding exists to remove three operational frictions. The full statement is [`docs/core-friction-points.md`](docs/core-friction-points.md). Cursor always loads [`.cursor/rules/core-friction-points.mdc`](.cursor/rules/core-friction-points.mdc). Antigravity always loads [`.agents/rules/core-friction-points.md`](.agents/rules/core-friction-points.md), which inlines that document.
+simple-coding exists to remove three operational frictions (full rationale: [`docs/core-friction-points.md`](docs/core-friction-points.md)).
 
 **If a change does not reduce one of these three frictions, do not implement it.** Name the friction before writing code, a board configuration, or a dispatch contract.
 
@@ -16,51 +16,21 @@ simple-coding exists to remove three operational frictions. The full statement i
 | **2. Two-pass coding slog** | A required second pass for zones, ball origins, and tactical modifiers | Single-pass compound tags (chorded keys, a short modifier overlay, inferred state) |
 | **3. Post-match assembly** | Manual in/out points, clip sizing, and rendered exports (~45 min) | Lead/lag sized at tag time; presentation mode seeks a filtered playlist in the browser |
 
-Four invariants in that document are not optional: client-side state with Sportscode XML fidelity, zero-render presentation, critical tags in ≤ 3 taps or keystrokes without modal lockup, and separation of video scrubber time from the quarter match clock.
+**Four non-negotiable invariants:** client-side state with Sportscode XML fidelity, zero-render presentation, critical tags in ≤ 3 taps or keystrokes without modal lockup, and explicit separation of video scrubber time from the quarter match clock.
 
-A bugfix or refactor is in scope when it restores one of those invariants or repairs a regression in an existing solution to one of the three frictions. A new capability that leaves all three bottlenecks untouched is out of scope.
-
-`Continue coding` stays available to finish an unfinished quarter or add a targeted coach tag. That does not justify keeping a mandatory second labeling pass (Friction 2).
-
----
-
-## Operating Philosophy: Eliminating "Glue Toil" via Asynchronous Dispatch
-
-The hidden tax of AI-assisted engineering is **"glue toil"**: the human spending 45 minutes acting as middleware—typing long problem descriptions, debating layout in chat, refreshing dev servers, clicking through 4 screens to reproduce state, and manually testing edge cases.
-
-Our goal is **Two-Phase Asynchronous Dispatch** (via the global `ux-dispatch` plugin):
-1. **Phase 1: Interactive UX Authority (`/ux-contract`)**: Drop a 2-second screenshot, question, or rough idea. The agent inspects current visual snapshots, challenges the idea against personas and push-back rules, grills you on edge cases via low-friction multiple-choice options (`ask_question`), and locks a **5-Part Dispatch Contract** without touching production code.
-2. **Phase 2: Autonomous Execution (`/ux-ship`)**: Once the contract is locked, dispatch `/ux-ship` and step away (to the garden or garage). Return to an open Pull Request with **green deterministic tests**, **automated visual snapshots**, and **clean guardrail audits** ready for a 5-second review and 1-tap merge.
-
-### Zero-Toil Measurement: Cycle Latency via Git Branches
-Do not track time manually. Measure **Cycle Latency** via Git branches:
-- Always branch from `main` using: `feature/<short-name>`.
-- The delta between first commit/dispatch and merged PR represents end-to-end cycle time. The objective is collapsing hours of hovering down to a fast, asynchronous handoff.
+**In scope without a new friction win:**
+- Bugfixes or refactors that restore an invariant or repair a regression in an existing solution to one of the three frictions (still name the friction or invariant).
+- Requested repo hygiene (CI, test reliability, tooling, docs, and agent rules) that adds no user-facing product scope.
+- `Continue coding` stays available to finish an unfinished quarter or add a targeted coach tag, without justifying a mandatory second labeling pass (Friction 2).
 
 ---
 
-## The 4-Step Optimization Blueprint
+## Workflow & Gates
 
-1. **Step 1: Input Optimization (The "Screenshot Drop")**
-   - Skip three-paragraph layout essays. A visual snippet, circled screenshot, or raw bullet list feeds directly into triage (`a → b → c`).
-2. **Step 2: Leverage Design Tokens (Zero UI Debate)**
-   - Strict design tokens in `src/styles.css` and `docs/design-language.md`. Semantic classes (`btn-blue`, `team-color-*`, `--touch-min`) are protected. Agents never invent styling abstractions.
-3. **Step 3: Test-First Handoff (Prevent Code Drift)**
-   - Logic, state, and DOM changes begin with a failing Jest test in `tests/`. The task is finished when the test suite is green.
-4. **Step 4: Verification Optimization (Seeded URLs & Automated Visual Demos)**
-   - **Direct Seeded URLs**: Query parameters (`?mock=active`, `?mock=sample`, `?seed=sample`) instantly initialize application state without clicking through setup modals or menus.
-   - **Automated Visual Snapshots**: `npm run test:visual` (supports `--filter <pattern>` and `--list`) executes headless Chromium via Playwright, generating viewport-clipped mobile (`390x844` fold proof) and desktop (`1280x800`) screenshots into `.visual-proof/`.
-
----
-
-## Operating Loop (`a → b → c → d`)
-
-When the user provides feedback, a pain point, or a feature idea:
-
-1. **(a) Contextualize** *(Phase 1: `/ux-contract`)*: Identify which **Persona** and **Journey** below the input affects.
-2. **(b) Audit** *(Phase 1: `/ux-contract`)*: Inspect the current visual snapshots (`.visual-proof/*.png`) and code behaviour against that persona's goal and constraints.
-3. **(c) Challenge or Design** *(Phase 1: `/ux-contract`)*: Apply the **Push-Back Rules**. If the idea violates one or hurts another persona, push back and propose an alternative before writing code. Grill the user on blind spots via `ask_question` and lock the **5-Part Dispatch Contract**.
-4. **(d) Execute** *(Phase 2: `/ux-ship` or `.cursor/skills/board-config-generator/SKILL.md`)*: Once the contract is approved, execute test-first implementation, multi-state visual proof, vision self-audit, local guardrail gate (`npm run guardrails`, plus `npm run test:perf` for DOM/rendering changes), and PR creation autonomously.
+- **Two-Phase UX Dispatch** (global `ux-dispatch` plugin; human guide in [`docs/workflow.md`](docs/workflow.md)):
+  1. **(a–c) Phase 1 (`/ux-contract`)**: Contextualize persona & journey → audit `.visual-proof/*.png` and code → enforce push-back rules, grill blind spots via `ask_question`, and lock a 5-Part Dispatch Contract without editing production code.
+  2. **(d) Phase 2 (`/ux-ship`, or `.cursor/skills/board-config-generator/SKILL.md` for config-only asks)**: Branch from `origin/main` as `feature/<short-name>`, implement test-first, run scoped visual proof + mandatory vision self-audit, pass `npm test` and `npm run guardrails` (plus `npm run test:perf` for DOM/rendering changes), and open a PR.
+- **PR Review Gate**: When reviewing a pull request or addressing review comments, follow [`REVIEW.md`](REVIEW.md).
 
 ---
 
@@ -98,7 +68,7 @@ When the user provides feedback, a pain point, or a feature idea:
 4. **Protected contracts**:
    - Never rename board colour classes (`btn-blue`, `btn-red`, `btn-green`, `btn-yellow`, `btn-orange`, `btn-gray`) or `team-color-*`.
    - Never break `localStorage` keys (`fieldHockeyGames_v1`, `fieldHockeyConfig_v1`, `fieldHockeyNamedConfigs_v1`, `fieldHockeyCaptureDraft_v1`, `fieldHockeyCloudSync_v1`) or Sportscode XML `<ALL_INSTANCES>` / `<ROWS>` structure (see `docs/feat/cloud-sync/spec.md`).
-   - Follow `docs/design-language.md` and `.cursor/rules/design-language.mdc` for all UI changes (tokens in `src/styles.css`, Tailwind for layout/spacing only).
+   - Follow [`docs/design-language.md`](docs/design-language.md) for all UI changes (tokens in `src/styles.css`, Tailwind for layout/spacing only).
 
 ---
 
@@ -108,14 +78,4 @@ When the user provides feedback, a pain point, or a feature idea:
 2. **Zero Developer Jargon in UI**: User copy must never mention `localStorage`, `JSON`, `factory default`, or internal state mechanics.
 3. **Test-First State Logic**: Pure state helpers and storage contracts must be verified via unit tests (`npm test`) before UI handoff.
 4. **Scoped Multi-State Visual Proof**: `npm run test:visual -- --filter <journey>` must capture every interactive state of the target flow in `.visual-proof/*.png` (desktop + `390x844` viewport-clipped mobile)—never just the static initial route.
-5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. You must open and inspect every `.visual-proof/*.png` generated for the contract's target journey with `read_file` before replying. If primary actions are cut off below the `390x844` mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
-
----
-
-## Instructional Video Producer Rules
-
-- **No Guessed Selectors:** Before writing any Playwright video capture script, inspect the live component JSX/TSX or run a quick DOM query to verify exact `data-testid` or accessible role selectors.
-- **Deterministic Viewport:** Always record instructional captures at `1280x720` (landscape) or `720x1280` (mobile sideline portrait) with animations settled before advancing beats.
-- **Telemetry Sidecar:** Every capture script MUST output `artifacts/video/telemetry.json` containing `{ step, label, timestampSec, x, y, width, height }` for every interaction.
-- **Windows FFmpeg Font Path:** When generating FFmpeg `drawtext` filters on Windows, explicitly specify `fontfile='C\\:/Windows/Fonts/segoeui.ttf'` so font resolution never fails.
-- **Visual Verification:** After rendering `*.mp4`, extract 3 keyframe PNGs (start, mid-action, final state) into `artifacts/video/frames/` so the user can visually inspect the overlay alignment directly inside Antigravity.
+5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. Open and inspect every `.visual-proof/*.png` generated for the target journey with `read_file` before replying. If primary actions are cut off below the `390x844` mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
