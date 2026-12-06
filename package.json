@@ -23,7 +23,7 @@
     "video:3tap": "node scripts/video/build-journey.mjs scripts/video/journeys/3tap-goal.json"
   },
   "devDependencies": {
-    "@babel/preset-env": "^7.26.9",
+    "@babel/preset-env": "^8.1.4",
     "@remotion/cli": "^4.0.547",
     "@types/react": "^19.3.3",
     "fallow": "^3.51.0",
