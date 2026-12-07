@@ -15,6 +15,10 @@ updates:
       - "dneimke"
     cooldown:
       default-days: 7
+    # Babel 8 needs jest/babel-jest support; stay on Babel 7 until then.
+    ignore:
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-production-minor-and-patch:
         dependency-type: production
