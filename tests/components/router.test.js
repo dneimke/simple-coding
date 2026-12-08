@@ -10,9 +10,7 @@ jest.mock('../../src/services/stateService.js', () => ({
     }
 }));
 
-// Mock window location and history
-const originalLocation = window.location;
-const originalHistory = window.history;
+// Store original URL state via history API (jsdom 26 makes window.location non-configurable)
 
 describe('Router', () => {
     let router;
@@ -73,27 +71,8 @@ describe('Router', () => {
             statisticsView: { classList: { toggle: jest.fn() } }
         };
 
-        // Mock window location
-        delete window.location;
-        window.location = {
-            _hash: '',
-            href: 'http://test.com',
-            // Create a setter for hash that will update the hash property when it's assigned
-            set hash(value) {
-                // Make sure the hash starts with #
-                this._hash = value.startsWith('#') ? value : `#${value}`;
-            },
-            get hash() {
-                return this._hash || '';
-            }
-        };
-
-        // Mock window history
-        delete window.history;
-        window.history = {
-            pushState: jest.fn(),
-            replaceState: jest.fn()
-        };
+        // Reset URL state via history API (jsdom 26 makes window.location non-configurable)
+        window.history.replaceState({}, '', '/');
 
         // Mock DOM event listeners
         window.addEventListener = jest.fn();
@@ -104,9 +83,8 @@ describe('Router', () => {
     });
 
     afterEach(() => {
-        // Restore window location and history
-        window.location = originalLocation;
-        window.history = originalHistory;
+        // Reset URL state
+        window.history.replaceState({}, '', '/');
 
         // Clear mocks
         jest.clearAllMocks();
@@ -231,27 +209,21 @@ describe('Router', () => {
     });
 
     test('empty hash with ?view=config routes to Config view', () => {
-        window.location.hash = '';
-        window.location.search = '?view=config';
+        window.history.replaceState({}, '', '/?view=config');
         router._handleHashChange();
         expect(stateService.setState).toHaveBeenCalledWith('ui.currentView', 'Config');
-        window.location.search = '';
     });
 
     test('empty hash with ?view=help routes to Help view', () => {
-        window.location.hash = '';
-        window.location.search = '?view=help';
+        window.history.replaceState({}, '', '/?view=help');
         router._handleHashChange();
         expect(stateService.setState).toHaveBeenCalledWith('ui.currentView', 'Help');
-        window.location.search = '';
     });
 
     test('empty hash with ?mock=active routes to EventCapture view', () => {
-        window.location.hash = '';
-        window.location.search = '?mock=active';
+        window.history.replaceState({}, '', '/?mock=active');
         router._handleHashChange();
         expect(stateService.setState).toHaveBeenCalledWith('ui.currentView', 'EventCapture');
-        window.location.search = '';
     });
 
     test('invalid hash defaults to SavedGames (Matches Hub)', () => {
