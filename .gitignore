@@ -32,6 +32,7 @@ Thumbs.db
 
 # Environment variables
 .env
+.env.*
 .env.local
 .env.*.local
 
@@ -43,8 +44,11 @@ docs/myva-lead-lag-times.md
 *.swo
 *.tmp
 *.temp
-# Visual snapshots
+# Visual snapshots & Playwright artifacts
 .visual-proof/
+playwright-report/
+trace*.zip
+*.webm
 
 # Generated Match Reports
 reports/
