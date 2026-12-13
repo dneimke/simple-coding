@@ -79,3 +79,15 @@ simple-coding exists to remove three operational frictions (full rationale: [`do
 3. **Test-First State Logic**: Pure state helpers and storage contracts must be verified via unit tests (`npm test`) before UI handoff.
 4. **Scoped Multi-State Visual Proof**: `npm run test:visual -- --filter <journey>` must capture every interactive state of the target flow in `.visual-proof/*.png` (desktop + `390x844` viewport-clipped mobile)—never just the static initial route.
 5. **Mandatory Vision Self-Audit**: Passing `npm run test:visual` with exit code `0` is NOT completion. Open and inspect every `.visual-proof/*.png` generated for the target journey with `read_file` before replying. If primary actions are cut off below the `390x844` mobile fold, classes are unstyled, banners duplicate badges, or developer jargon is visible, fix it yourself before handing the turn back.
+
+---
+
+## UX Dispatch Bindings
+
+- **Product Gate & Personas**: Reduce one of the three operational frictions in [`docs/core-friction-points.md`](docs/core-friction-points.md) (1. Game setup divergence, 2. Two-pass coding slog, 3. Post-match assembly) for Dedicated Analyst, Bench Coach / Manager, Drafted Helper, and Self-Sufficient Head Coach; enforce Eyes-on-pitch, Config over code, Persona isolation, and Protected contracts above.
+- **Design System**: [`docs/design-language.md`](docs/design-language.md) and semantic CSS tokens in `src/styles.css` (Tailwind for layout/spacing only).
+- **Seeded URLs**: `index.html#event-capture?mock=active`, `index.html#log?mock=active`, `index.html#saved-games?mock=sample`, `index.html#log/sample-game`, `timeline-video.html?game=sample-game&mock=sample`, `timeline-video.html?game=sample-game&mock=sample&mode=tag`, `index.html#configure`, `index.html#help` (seeded via `src/utils/seedData.js`).
+- **Security & Protected Paths**: Reuse `escapeXml` (`src/utils/formatUtils.js`) and avoid unsafe raw HTML interpolation; never modify `.github/`, `.env*`, `package-lock.json`, `localStorage` storage keys, Sportscode XML schema, or `btn-*` / `team-color-*` contract classes unless explicitly authorized in the contract.
+- **Test Command**: `npm test` (plus `npm run test:perf` for DOM/rendering changes)
+- **Visual Snapshot Command**: `npm run test:visual -- --filter <key>` (outputs to `.visual-proof/`, supports `--list`)
+- **Guardrails Command**: `npm run guardrails` (`npm run typecheck && npm run audit`, matching `.github/workflows/ci.yml`)
