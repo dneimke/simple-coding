@@ -1398,6 +1398,162 @@ code {
     }
 }
 
+.matches-search-row {
+    margin-bottom: var(--space-3);
+}
+
+.matches-search-row.hidden {
+    display: none;
+}
+
+.quick-start-strip {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .quick-start-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+}
+
+.quick-start-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--touch-min);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-line);
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.quick-start-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.quick-start-card:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.quick-start-primary {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #ffffff;
+}
+
+.quick-start-primary:hover {
+    background-color: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+}
+
+.quick-start-primary .quick-start-icon {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.quick-start-primary .quick-start-desc,
+.quick-start-primary .quick-start-arrow {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.quick-start-secondary {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+}
+
+.quick-start-secondary:hover {
+    border-color: var(--color-line-strong);
+    background-color: var(--color-surface-muted);
+}
+
+.quick-start-secondary .quick-start-icon {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+
+.quick-start-secondary .quick-start-desc,
+.quick-start-secondary .quick-start-arrow {
+    color: var(--color-muted);
+}
+
+.quick-start-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    flex: none;
+}
+
+.quick-start-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.quick-start-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.quick-start-desc {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+}
+
+.quick-start-arrow {
+    font-size: 0.8125rem;
+    flex: none;
+}
+
+.matches-empty-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--space-8) var(--space-4);
+    gap: var(--space-2);
+}
+
+.matches-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 1.25rem;
+    margin-bottom: var(--space-1);
+}
+
+.matches-empty-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+.matches-empty-body {
+    margin: 0;
+    max-width: 26rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+}
+
 .saved-games-list {
     display: flex;
     flex-direction: column;
@@ -1457,6 +1613,30 @@ code {
     margin: 0;
     font-size: 0.8125rem;
     color: var(--color-muted);
+}
+
+.saved-game-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+}
+
+.saved-game-date {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+}
+
+.saved-game-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink-soft);
+    font-size: 0.75rem;
+    font-weight: 500;
 }
 
 .saved-game-warning {

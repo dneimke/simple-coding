@@ -83,7 +83,7 @@ describe('Navigation Menu Consistency Across Screens', () => {
         const header = doc.querySelector('#saved-games-view .page-header');
         expect(header).not.toBeNull();
         expect(header.querySelector('.page-subtitle')).toBeNull();
-        expect(header.querySelector('#savedGamesSearchInput')).not.toBeNull();
+        expect(doc.querySelector('#saved-games-view #savedGamesSearchInput')).not.toBeNull();
         expect(header.querySelector('a[href="spike/sequences/"]')).toBeNull();
     });
 });

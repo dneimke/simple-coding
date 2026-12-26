@@ -373,8 +373,30 @@ function renderSavedGames() {
             createExportButton();
         }
 
+        const searchRow = document.getElementById('matchesSearchRow');
+        if (searchRow) {
+            searchRow.classList.toggle('hidden', savedGames.length === 0 && searchQuery.trim().length === 0);
+        }
+
         if (savedGames.length === 0) {
-            savedGamesList.innerHTML = '<div class="surface empty-state">No saved games yet. Complete a game on Event Capture or import an XML file.</div>';
+            const emptyCard = document.createElement('div');
+            emptyCard.className = 'surface matches-empty-card';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'matches-empty-icon';
+            iconWrap.setAttribute('aria-hidden', 'true');
+            iconWrap.innerHTML = '<i class="fas fa-hockey-puck"></i>';
+
+            const heading = document.createElement('h2');
+            heading.className = 'matches-empty-title';
+            heading.textContent = 'No matches saved yet';
+
+            const body = document.createElement('p');
+            body.className = 'matches-empty-body';
+            body.textContent = 'Start a live match from the sideline, tag a recorded video, or import an exported match file.';
+
+            emptyCard.append(iconWrap, heading, body);
+            savedGamesList.appendChild(emptyCard);
             return;
         }
 

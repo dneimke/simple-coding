@@ -2,45 +2,52 @@ import fs from 'fs';
 import path from 'path';
 import { initCreateMatchDropdown } from '../../src/components/ui/createMatchDropdown.js';
 
-describe('Create Match Dropdown Component', () => {
+describe('Matches Home Quick-Start & Import/File Menu', () => {
     let container;
 
     beforeEach(() => {
         const filePath = path.resolve(process.cwd(), 'src/index.html');
         const html = fs.readFileSync(filePath, 'utf8');
         const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-        container = doc;
+        container = parser.parseFromString(html, 'text/html');
     });
 
-    test('replaces the three separate action buttons with a single "Create Match" dropdown trigger', () => {
+    test('renders 1-tap Live Match and Tag Video Quick-Start actions above the match list', () => {
+        const strip = container.querySelector('#saved-games-view .quick-start-strip');
+        expect(strip).not.toBeNull();
+
+        const liveMatchBtn = strip.querySelector('#startLiveMatchButton');
+        const tagVideoBtn = strip.querySelector('#codeFromVideoButton');
+
+        expect(liveMatchBtn).not.toBeNull();
+        expect(liveMatchBtn.getAttribute('href')).toBe('#event-capture');
+        expect(liveMatchBtn.textContent).toContain('Live Match');
+
+        expect(tagVideoBtn).not.toBeNull();
+        expect(tagVideoBtn.getAttribute('href')).toBe('timeline-video.html?new=video');
+        expect(tagVideoBtn.textContent).toContain('Tag Video');
+    });
+
+    test('renders a secondary Import / File dropdown menu with plain-English file actions', () => {
         const trigger = container.querySelector('#createMatchDropdownButton');
         expect(trigger).not.toBeNull();
-        expect(trigger.textContent).toContain('Create Match');
+        expect(trigger.textContent).toContain('Import');
         expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    });
 
-    test('contains a dropdown menu with the three creation modes', () => {
         const menu = container.querySelector('#createMatchMenu');
         expect(menu).not.toBeNull();
         expect(menu.getAttribute('role')).toBe('menu');
         expect(menu.classList.contains('hidden')).toBe(true);
 
-        const liveMatchItem = menu.querySelector('#startLiveMatchButton');
-        const fromVideoItem = menu.querySelector('#codeFromVideoButton');
-        const importXmlItem = menu.querySelector('#importXmlButton');
+        const importItem = menu.querySelector('#importXmlButton');
+        const reportItem = menu.querySelector('#reportFromXmlButton');
 
-        expect(liveMatchItem).not.toBeNull();
-        expect(liveMatchItem.getAttribute('href')).toBe('#event-capture');
-        expect(liveMatchItem.textContent).toContain('Live Match');
+        expect(importItem).not.toBeNull();
+        expect(importItem.textContent).toContain('Import Match File');
 
-        expect(fromVideoItem).not.toBeNull();
-        expect(fromVideoItem.getAttribute('href')).toBe('timeline-video.html?new=video');
-        expect(fromVideoItem.textContent).toContain('From Video');
-
-        expect(importXmlItem).not.toBeNull();
-        expect(importXmlItem.textContent).toContain('Import XML');
+        expect(reportItem).not.toBeNull();
+        expect(reportItem.textContent).toContain('Match Report from File');
     });
 
     describe('Interactive Behavior', () => {
@@ -49,17 +56,15 @@ describe('Create Match Dropdown Component', () => {
         let controller;
 
         beforeEach(() => {
-            // Put a copy of the dropdown in document.body
             document.body.innerHTML = `
                 <div class="create-match-dropdown">
                     <button id="createMatchDropdownButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="createMatchMenu">
-                        Create Match
+                        Import
                         <i id="createMatchChevron"></i>
                     </button>
                     <div id="createMatchMenu" class="hidden" role="menu">
-                        <a href="#event-capture" id="startLiveMatchButton" role="menuitem">Live Match</a>
-                        <a href="timeline-video.html?new=video" id="codeFromVideoButton" role="menuitem">From Video</a>
-                        <button id="importXmlButton" type="button" role="menuitem">Import XML</button>
+                        <button id="importXmlButton" type="button" role="menuitem">Import Match File</button>
+                        <button id="reportFromXmlButton" type="button" role="menuitem">Match Report from File</button>
                     </div>
                 </div>
             `;
@@ -111,8 +116,8 @@ describe('Create Match Dropdown Component', () => {
             trigger.click();
             expect(menu.classList.contains('hidden')).toBe(false);
 
-            const liveItem = document.getElementById('startLiveMatchButton');
-            liveItem.click();
+            const importItem = document.getElementById('importXmlButton');
+            importItem.click();
 
             expect(menu.classList.contains('hidden')).toBe(true);
             expect(trigger.getAttribute('aria-expanded')).toBe('false');

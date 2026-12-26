@@ -240,67 +240,75 @@
                     <header class="page-header matches-header">
                         <h1 class="page-title">Matches</h1>
                         <div class="matches-toolbar">
-                            <div class="matches-search">
-                                <i class="fas fa-magnifying-glass matches-search-icon" aria-hidden="true"></i>
-                                <input id="savedGamesSearchInput" type="search" class="field matches-search-input"
-                                    placeholder="Search matches..." aria-label="Search matches" autocomplete="off">
-                                <button id="savedGamesSearchClear" type="button" class="matches-search-clear hidden"
-                                    aria-label="Clear search" title="Clear search">
-                                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                                </button>
-                            </div>
                             <button id="cloudSyncButton" type="button" class="btn btn-secondary" title="Connect Google Drive to sync matches across devices" aria-haspopup="dialog" aria-expanded="false" aria-controls="cloudSyncModal">
                                 <i id="cloudSyncIcon" class="fas fa-cloud text-xs" aria-hidden="true"></i>
                                 <span id="cloudSyncButtonLabel">Cloud Sync</span>
                             </button>
                             <div class="create-match-dropdown">
-                                <button id="createMatchDropdownButton" type="button" class="btn btn-primary"
+                                <button id="createMatchDropdownButton" type="button" class="btn btn-secondary"
                                     aria-haspopup="menu" aria-expanded="false" aria-controls="createMatchMenu">
-                                    <i class="fas fa-plus text-xs" aria-hidden="true"></i>
-                                    <span>Create Match</span>
+                                    <i class="fas fa-file-import text-xs" aria-hidden="true"></i>
+                                    <span>Import</span>
                                     <i class="fas fa-chevron-down text-xs ml-1 transition-transform duration-200" aria-hidden="true" id="createMatchChevron"></i>
                                 </button>
-                            <div id="createMatchMenu" class="create-match-menu hidden" role="menu" aria-labelledby="createMatchDropdownButton">
-                                <a href="#event-capture" id="startLiveMatchButton" class="create-match-item" role="menuitem">
-                                    <div class="create-match-item-icon">
-                                        <i class="fas fa-play" aria-hidden="true"></i>
-                                    </div>
-                                    <div class="create-match-item-text">
-                                        <span class="create-match-item-title">Live Match</span>
-                                        <span class="create-match-item-desc">Record a match in real time with pitch clock</span>
-                                    </div>
-                                </a>
-                                <a href="timeline-video.html?new=video" id="codeFromVideoButton" class="create-match-item" role="menuitem">
-                                    <div class="create-match-item-icon">
-                                        <i class="fas fa-video" aria-hidden="true"></i>
-                                    </div>
-                                    <div class="create-match-item-text">
-                                        <span class="create-match-item-title">From Video</span>
-                                        <span class="create-match-item-desc">Code against an MP4 video recording</span>
-                                    </div>
-                                </a>
-                                <button id="importXmlButton" type="button" class="create-match-item" role="menuitem">
-                                    <div class="create-match-item-icon">
-                                        <i class="fas fa-file-import" aria-hidden="true"></i>
-                                    </div>
-                                    <div class="create-match-item-text">
-                                        <span class="create-match-item-title">Import XML</span>
-                                        <span class="create-match-item-desc">Load a Sportscode XML match package</span>
-                                    </div>
-                                </button>
-                                <button id="reportFromXmlButton" type="button" class="create-match-item" role="menuitem">
-                                    <div class="create-match-item-icon">
-                                        <i class="fas fa-chart-pie" aria-hidden="true"></i>
-                                    </div>
-                                    <div class="create-match-item-text">
-                                        <span class="create-match-item-title">Match Report</span>
-                                        <span class="create-match-item-desc">Generate executive report from XML</span>
-                                    </div>
-                                </button>
+                                <div id="createMatchMenu" class="create-match-menu hidden" role="menu" aria-labelledby="createMatchDropdownButton">
+                                    <button id="importXmlButton" type="button" class="create-match-item" role="menuitem">
+                                        <div class="create-match-item-icon">
+                                            <i class="fas fa-file-import" aria-hidden="true"></i>
+                                        </div>
+                                        <div class="create-match-item-text">
+                                            <span class="create-match-item-title">Import Match File</span>
+                                            <span class="create-match-item-desc">Load an exported Sportscode match</span>
+                                        </div>
+                                    </button>
+                                    <button id="reportFromXmlButton" type="button" class="create-match-item" role="menuitem">
+                                        <div class="create-match-item-icon">
+                                            <i class="fas fa-chart-pie" aria-hidden="true"></i>
+                                        </div>
+                                        <div class="create-match-item-text">
+                                            <span class="create-match-item-title">Match Report from File</span>
+                                            <span class="create-match-item-desc">Generate a coaching report from a file</span>
+                                        </div>
+                                    </button>
+                                </div>
                             </div>
                         </div>
+                    </header>
+
+                    <section class="quick-start-strip" aria-label="Start a match">
+                        <a href="#event-capture" id="startLiveMatchButton" class="quick-start-card quick-start-primary">
+                            <span class="quick-start-icon" aria-hidden="true">
+                                <i class="fas fa-play"></i>
+                            </span>
+                            <span class="quick-start-text">
+                                <span class="quick-start-title">Live Match</span>
+                                <span class="quick-start-desc">Start pitch clock &amp; tag live</span>
+                            </span>
+                            <i class="fas fa-arrow-right quick-start-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="timeline-video.html?new=video" id="codeFromVideoButton" class="quick-start-card quick-start-secondary">
+                            <span class="quick-start-icon" aria-hidden="true">
+                                <i class="fas fa-video"></i>
+                            </span>
+                            <span class="quick-start-text">
+                                <span class="quick-start-title">Tag Video</span>
+                                <span class="quick-start-desc">Code events on match video</span>
+                            </span>
+                            <i class="fas fa-arrow-right quick-start-arrow" aria-hidden="true"></i>
+                        </a>
+                    </section>
+
+                    <div id="matchesSearchRow" class="matches-search-row">
+                        <div class="matches-search">
+                            <i class="fas fa-magnifying-glass matches-search-icon" aria-hidden="true"></i>
+                            <input id="savedGamesSearchInput" type="search" class="field matches-search-input"
+                                placeholder="Search matches..." aria-label="Search matches" autocomplete="off">
+                            <button id="savedGamesSearchClear" type="button" class="matches-search-clear hidden"
+                                aria-label="Clear search" title="Clear search">
+                                <i class="fas fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
-                </header>
                     <div id="savedGamesList" class="saved-games-list"></div>
                     <label for="xmlFileInput" class="sr-only">Upload XML File</label>
                     <input id="xmlFileInput" type="file" accept=".xml" multiple class="hidden"
