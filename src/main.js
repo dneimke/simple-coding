@@ -19,7 +19,7 @@ import { resolveInitialView, parseHelpJumpTargetId } from './utils/navigationUti
 import { logger, formatTime } from './utils/formatUtils.js';
 import { validateXmlStructure, parseXmlToEvents, copyXmlToClipboard, mergeXmlEventStreams } from './utils/xmlUtils.js';
 import { showPreview, showAppendPreview, appendEventsToGame } from './utils/importUtils.js';
-import { filterSavedGames } from './utils/savedGamesFilter.js';
+import { filterSavedGames, applySavedGamesWindow, DEFAULT_SAVED_GAMES_WINDOW } from './utils/savedGamesFilter.js';
 function showMessage(element, message, isError = false) {
     notificationService.showMessage(element, message, isError);
 }
@@ -298,6 +298,66 @@ function buildSavedGameCard(game, index) {
     });
 }
 
+let savedGamesExpanded = false;
+
+function buildSavedGamesWindowToggle({ isWindowed, remainingCount, totalCount }) {
+    if (!isWindowed && totalCount <= DEFAULT_SAVED_GAMES_WINDOW) {
+        return null;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex justify-center pt-2';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.id = 'savedGamesWindowToggleButton';
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn btn-secondary w-full sm:w-auto min-h-[44px]';
+    toggleBtn.textContent = isWindowed
+        ? `Show all (${remainingCount} remaining)`
+        : `Show recent ${DEFAULT_SAVED_GAMES_WINDOW}`;
+    toggleBtn.addEventListener('click', () => {
+        savedGamesExpanded = !savedGamesExpanded;
+        renderSavedGames();
+    });
+
+    wrapper.appendChild(toggleBtn);
+    return wrapper;
+}
+
+function renderFilteredSavedGamesList(savedGamesList, savedGames, searchInput, searchQuery) {
+    const filteredGames = filterSavedGames(savedGames, searchQuery);
+    if (filteredGames.length === 0) {
+        savedGamesList.appendChild(createFilteredEmptyState(searchQuery, () => {
+            if (searchInput) {
+                searchInput.value = '';
+                searchInput.focus();
+            }
+            savedGamesExpanded = false;
+            renderSavedGames();
+        }));
+        return;
+    }
+
+    const { visibleGames, remainingCount, isWindowed } = applySavedGamesWindow(filteredGames, {
+        expanded: savedGamesExpanded,
+        searchQuery
+    });
+    visibleGames.forEach(({ game, index }) => {
+        savedGamesList.appendChild(buildSavedGameCard(game, index));
+    });
+
+    if (searchQuery.trim().length > 0) return;
+
+    const toggleEl = buildSavedGamesWindowToggle({
+        isWindowed,
+        remainingCount,
+        totalCount: filteredGames.length
+    });
+    if (toggleEl) {
+        savedGamesList.appendChild(toggleEl);
+    }
+}
+
 function renderSavedGames() {
     renderActiveMatchBanner();
     const savedGamesList = document.getElementById('savedGamesList');
@@ -318,21 +378,7 @@ function renderSavedGames() {
             return;
         }
 
-        const filteredGames = filterSavedGames(savedGames, searchQuery);
-        if (filteredGames.length === 0) {
-            savedGamesList.appendChild(createFilteredEmptyState(searchQuery, () => {
-                if (searchInput) {
-                    searchInput.value = '';
-                    searchInput.focus();
-                }
-                renderSavedGames();
-            }));
-            return;
-        }
-
-        filteredGames.forEach(({ game, index }) => {
-            savedGamesList.appendChild(buildSavedGameCard(game, index));
-        });
+        renderFilteredSavedGamesList(savedGamesList, savedGames, searchInput, searchQuery);
     } catch (error) {
         logger.error('Error loading games from localStorage:', error);
         savedGamesList.innerHTML = '<div class="banner banner-error">Failed to load saved games.</div>';

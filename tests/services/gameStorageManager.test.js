@@ -167,14 +167,25 @@ describe('GameStorageManager', () => {
             );
         });
 
-        test('prunes games list when exceeding MAX_GAMES limit', () => {
+        test('retains all games beyond 20 by default without silent pruning', () => {
             const manyGames = Array.from({ length: 55 }, (_, i) => ({ id: `game-${i}`, timestamp: '2026-01-01' }));
             storageService.getItem.mockReturnValue(manyGames);
 
             const result = manager.saveGame({ timestamp: '2026-01-02', events: [] });
             expect(result).toBe(true);
             const savedList = storageService.setItem.mock.calls[0][1];
-            expect(savedList.length).toBeLessThanOrEqual(50);
+            expect(savedList).toHaveLength(56);
+        });
+
+        test('prunes games list only when an explicit finite MAX_GAMES limit is configured', () => {
+            const cappedManager = new GameStorageManager(5);
+            const manyGames = Array.from({ length: 8 }, (_, i) => ({ id: `game-${i}`, timestamp: '2026-01-01' }));
+            storageService.getItem.mockReturnValue(manyGames);
+
+            const result = cappedManager.saveGame({ timestamp: '2026-01-02', events: [] });
+            expect(result).toBe(true);
+            const savedList = storageService.setItem.mock.calls[0][1];
+            expect(savedList).toHaveLength(5);
         });
 
         test('throws error for invalid game payload without timestamp', () => {

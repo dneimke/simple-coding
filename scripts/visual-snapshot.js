@@ -1112,7 +1112,61 @@ async function captureDiffPreviewSnapshot(browser, baseUrl) {
     await diffContext.close();
 }
 
+async function captureSavedGamesWindowSnapshots(browser, baseUrl, results) {
+    const seededGames = Array.from({ length: 20 }, (_, i) => ({
+        id: `window-game-${i + 1}`,
+        teams: `Fire vs Tigers ${i + 1}`,
+        timestamp: new Date(2026, 9, 20 - i, 18, 0, 0).toISOString(),
+        events: [{ id: `evt-${i + 1}`, code: 'A25E', timeMs: 60000, team: 1 }]
+    }));
+
+    for (const vp of VIEWPORTS) {
+        const context = await browser.newContext({
+            viewport: { width: vp.width, height: vp.height },
+            deviceScaleFactor: CLI_OPTIONS.scale,
+            storageState: {
+                cookies: [],
+                origins: [{
+                    origin: baseUrl,
+                    localStorage: [{ name: 'fieldHockeyGames_v1', value: JSON.stringify(seededGames) }]
+                }]
+            }
+        });
+        const page = await context.newPage();
+
+        await page.goto(`${baseUrl}/#saved-games`, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#savedGamesWindowToggleButton');
+        await page.waitForFunction(() => document.querySelectorAll('#savedGamesList .saved-game-card').length === 15);
+
+        const windowPath = proofPath(`saved-games-window-${vp.name}.png`);
+        await page.screenshot({ path: windowPath, fullPage: shouldCaptureFullPage(vp) });
+        results.push({
+            name: 'saved-games-window',
+            viewport: vp.name,
+            size: `${vp.width}x${vp.height}`,
+            file: `saved-games-window-${vp.name}.png`,
+            bytes: fs.statSync(windowPath).size
+        });
+
+        await page.click('#savedGamesWindowToggleButton');
+        await page.waitForFunction(() => document.querySelectorAll('#savedGamesList .saved-game-card').length === 20);
+
+        const expandedPath = proofPath(`saved-games-expanded-${vp.name}.png`);
+        await page.screenshot({ path: expandedPath, fullPage: shouldCaptureFullPage(vp) });
+        results.push({
+            name: 'saved-games-expanded',
+            viewport: vp.name,
+            size: `${vp.width}x${vp.height}`,
+            file: `saved-games-expanded-${vp.name}.png`,
+            bytes: fs.statSync(expandedPath).size
+        });
+
+        await context.close();
+    }
+}
+
 const SNAPSHOT_SUITES = [
+    { key: 'saved-games-window', tags: ['saved-games', 'saved-games-expanded'], run: captureSavedGamesWindowSnapshots },
     { key: 'team-setup', tags: ['team-setup', 'event-capture-team-setup'], run: captureTeamSetupSnapshots },
     { key: 'dropdown', tags: ['dropdown', 'create-match-dropdown'], run: captureDropdownSnapshots },
     { key: 'cloud-sync', tags: ['cloud-sync'], run: captureCloudSyncSnapshots },
