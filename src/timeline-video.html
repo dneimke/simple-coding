@@ -67,7 +67,10 @@
         <main class="app-main">
             <div class="page">
                 <header class="page-header review-header flex items-center justify-between gap-2 py-1 mb-1">
-                    <div class="review-heading min-w-0 flex items-center gap-2">
+                    <div class="review-heading min-w-0 flex items-center gap-1.5 sm:gap-2">
+                        <button id="save-and-exit-btn" type="button" class="btn btn-ghost btn-compact flex-shrink-0" title="Save match and return to Matches" aria-label="Exit to Matches">
+                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i><span class="hidden sm:inline">Matches</span>
+                        </button>
                         <span id="draft-badge" class="badge text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium hidden">Draft</span>
                         <h1 id="review-game-title" class="page-title review-game-title cursor-pointer hover:text-blue-600 transition-colors hidden mb-0 text-sm sm:text-base font-bold truncate" title="Click to rename match"></h1>
                         <button id="edit-match-teams-btn" type="button" class="btn btn-ghost btn-compact hidden" title="Teams for this game">Teams</button>
@@ -80,15 +83,12 @@
                             <button type="button" id="cancel-title-btn" class="btn btn-secondary btn-compact" title="Cancel"><i class="fas fa-times text-xs"></i></button>
                         </form>
                     </div>
-                    <div class="review-header-actions flex items-center gap-2 ml-auto flex-shrink-0">
-                        <span id="save-status-indicator" class="text-xs text-muted hidden items-center gap-1 text-slate-500">
-                            <i class="fas fa-check-circle text-emerald-600"></i><span>Saved</span>
+                    <div class="review-header-actions flex items-center gap-1.5 sm:gap-2 ml-auto flex-shrink-0">
+                        <span id="save-status-indicator" class="text-xs text-muted hidden items-center gap-1 text-slate-500" title="All changes saved">
+                            <i class="fas fa-check-circle text-emerald-600" aria-hidden="true"></i><span class="hidden sm:inline">Saved</span>
                         </span>
                         <button id="open-match-report-btn" type="button" class="btn btn-secondary btn-compact" title="Open interactive Match Report">
-                            <i class="fas fa-chart-pie text-xs" aria-hidden="true"></i><span>Match Report</span>
-                        </button>
-                        <button id="save-and-exit-btn" type="button" class="btn btn-secondary btn-compact" title="Save match and return to Matches">
-                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i><span>Exit to Matches</span>
+                            <i class="fas fa-chart-pie text-xs" aria-hidden="true"></i><span><span class="hidden sm:inline">Match </span>Report</span>
                         </button>
                     </div>
                 </header>
@@ -148,11 +148,9 @@
                             <p id="playlist-empty-subtitle" class="help-text">Tap the bookmark icon on any event to save it to a playlist</p>
                         </div>
 
-                        <!-- Timeline filters - multi-select dropdown -->
+                        <!-- Timeline filters - unified compact filter bar -->
                         <div id="timeline-filters" class="review-filters hidden">
-                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-                                <label for="filter-dropdown-button" class="field-label mb-0">Filter events</label>
-
+                            <div class="review-filter-bar flex flex-wrap items-center justify-between gap-1.5">
                                 <!-- All / Playlists dropdown / Unlabelled toggle -->
                                 <div class="playlist-filter-bar relative flex items-center">
                                     <div class="segmented segmented-compact" role="group" aria-label="Show events">
@@ -166,38 +164,39 @@
                                     </div>
                                     <div id="playlists-dropdown-menu" class="playlist-dropdown-menu hidden" role="menu" aria-label="Playlists"></div>
                                 </div>
-                            </div>
 
-                            <!-- Multi-select dropdown trigger -->
-                            <div class="relative">
-                                <button id="filter-dropdown-button" type="button"
-                                    class="field flex justify-between items-center text-left"
-                                    aria-haspopup="listbox" aria-expanded="false">
-                                    <span id="selected-filters-text">All events</span>
-                                    <i class="fas fa-chevron-down text-slate-400 text-sm" aria-hidden="true"></i>
-                                </button>
+                                <!-- Compact multi-select event type dropdown trigger -->
+                                <div class="relative min-w-0 flex-1 sm:flex-initial">
+                                    <button id="filter-dropdown-button" type="button"
+                                        class="review-type-filter-btn"
+                                        aria-haspopup="listbox" aria-expanded="false" aria-label="Filter event types">
+                                        <i class="fas fa-filter text-[11px] text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                                        <span id="selected-filters-text" class="truncate">All events</span>
+                                        <i class="fas fa-chevron-down text-slate-400 text-[10px] flex-shrink-0" aria-hidden="true"></i>
+                                    </button>
 
-                                <!-- Dropdown panel with checkboxes -->
-                                <div id="filter-dropdown-panel"
-                                    class="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-60 rounded-lg py-1 ring-1 ring-black ring-opacity-5 overflow-auto focus:outline-none text-sm hidden"
-                                    aria-label="Filter event types">
+                                    <!-- Dropdown panel with checkboxes -->
+                                    <div id="filter-dropdown-panel"
+                                        class="absolute right-0 z-20 mt-1 w-64 max-w-[calc(100vw-2rem)] bg-white shadow-lg max-h-60 rounded-lg py-1 ring-1 ring-black ring-opacity-5 overflow-auto focus:outline-none text-sm hidden"
+                                        aria-label="Filter event types">
 
-                                    <!-- "All" option is special -->
-                                    <div class="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                                        <input id="filter-option-all" type="checkbox"
-                                            class="filter-checkbox h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                            data-filter="all" checked autocomplete="off"
-                                            aria-labelledby="filter-option-all-label">
-                                        <label id="filter-option-all-label" for="filter-option-all"
-                                            class="ml-3 block text-sm font-medium text-gray-700 cursor-pointer w-full">
-                                            All events
-                                        </label>
+                                        <!-- "All" option is special -->
+                                        <div class="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
+                                            <input id="filter-option-all" type="checkbox"
+                                                class="filter-checkbox h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                                data-filter="all" checked autocomplete="off"
+                                                aria-labelledby="filter-option-all-label">
+                                            <label id="filter-option-all-label" for="filter-option-all"
+                                                class="ml-3 block text-sm font-medium text-gray-700 cursor-pointer w-full">
+                                                All events
+                                            </label>
+                                        </div>
+
+                                        <div class="border-t border-gray-200 my-1"></div>
+
+                                        <!-- Filter options will be dynamically added here -->
+                                        <div id="filter-options-container"></div>
                                     </div>
-
-                                    <div class="border-t border-gray-200 my-1"></div>
-
-                                    <!-- Filter options will be dynamically added here -->
-                                    <div id="filter-options-container"></div>
                                 </div>
                             </div>
 
@@ -221,24 +220,26 @@
                                 <i class="fas fa-tags text-xs" aria-hidden="true"></i>
                                 <span id="label-sweep-text">Sweep Labels</span>
                             </button>
-                            <button id="rewind-10s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 10 seconds">
-                                <i class="fas fa-backward text-xs" aria-hidden="true"></i>-10s
-                            </button>
-                            <button id="rewind-5s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">
-                                -5s
-                            </button>
-                            <button id="forward-5s" type="button" class="btn btn-dark btn-compact" aria-label="Forward 5 seconds" title="Forward 5s (→)">
-                                +5s
-                            </button>
-                            <button id="forward-10s" type="button" class="btn btn-dark btn-compact"
-                                aria-label="Forward 10 seconds">
-                                +10s<i class="fas fa-forward text-xs" aria-hidden="true"></i>
-                            </button>
-                            <!-- Playback Speed Controls -->
-                            <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
-                                <button id="speed-1x" type="button" class="is-active" data-speed="1">1x</button>
-                                <button id="speed-15x" type="button" data-speed="1.5">1.5x</button>
-                                <button id="speed-2x" type="button" data-speed="2">2x</button>
+                            <div id="video-transport-controls" class="review-video-transport hidden flex items-center gap-1 flex-wrap">
+                                <button id="rewind-10s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 10 seconds">
+                                    <i class="fas fa-backward text-xs" aria-hidden="true"></i>-10s
+                                </button>
+                                <button id="rewind-5s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">
+                                    -5s
+                                </button>
+                                <button id="forward-5s" type="button" class="btn btn-dark btn-compact" aria-label="Forward 5 seconds" title="Forward 5s (→)">
+                                    +5s
+                                </button>
+                                <button id="forward-10s" type="button" class="btn btn-dark btn-compact"
+                                    aria-label="Forward 10 seconds">
+                                    +10s<i class="fas fa-forward text-xs" aria-hidden="true"></i>
+                                </button>
+                                <!-- Playback Speed Controls -->
+                                <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
+                                    <button id="speed-1x" type="button" class="is-active" data-speed="1">1x</button>
+                                    <button id="speed-15x" type="button" data-speed="1.5">1.5x</button>
+                                    <button id="speed-2x" type="button" data-speed="2">2x</button>
+                                </div>
                             </div>
                             <!-- Playlist controls for presentation mode -->
                             <div id="playlist-controls" class="hidden items-center gap-1">
@@ -266,8 +267,8 @@
                                     <i class="fas fa-tag text-xs" aria-hidden="true"></i>
                                     <span>Add tag</span>
                                 </button>
-                                <button id="attach-video-btn" type="button" class="btn btn-dark btn-compact" title="Attach video (Web URL or local file)">
-                                    <i class="fas fa-video text-xs" aria-hidden="true"></i><span>Attach Video</span>
+                                <button id="attach-video-btn" type="button" class="btn btn-dark btn-compact hidden" title="Change or remove video">
+                                    <i class="fas fa-video text-xs" aria-hidden="true"></i><span class="hidden sm:inline">Attach Video</span>
                                 </button>
                                 <input type="file" id="video-upload" class="hidden" accept="video/*">
                             </div>

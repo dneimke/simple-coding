@@ -2108,6 +2108,17 @@ code {
     flex-shrink: 0;
 }
 
+.review-video-transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.review-video-transport.hidden {
+    display: none;
+}
+
 .review-video-actions {
     display: flex;
     align-items: center;
@@ -2157,7 +2168,41 @@ code {
 
 .review-filters {
     flex-shrink: 0;
-    padding-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+}
+
+.review-type-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: 2rem;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.review-type-filter-btn:hover {
+    background-color: var(--color-surface-muted);
+}
+
+.review-type-filter-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+@media (pointer: coarse) {
+    .review-type-filter-btn,
+    .review-header .btn-compact,
+    .review-video-toolbar .btn-compact {
+        min-height: var(--touch-min);
+    }
 }
 
 .review-filter-tags:not(:empty) {
@@ -2230,8 +2275,8 @@ code {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    column-gap: var(--space-1);
-    padding-left: var(--space-3);
+    column-gap: 2px;
+    padding-left: var(--space-2);
     border-left: 3px solid var(--color-accent);
     border-bottom: 1px solid var(--color-line);
     background-color: var(--color-surface);
@@ -2248,9 +2293,9 @@ code {
 
 .timeline-event-seek {
     display: grid;
-    grid-template-columns: 3.25rem minmax(0, 1fr);
+    grid-template-columns: 2.85rem minmax(0, 1fr);
     align-items: center;
-    column-gap: var(--space-2);
+    column-gap: var(--space-1);
     min-width: 0;
     min-height: 2.25rem;
     padding: 0;
@@ -2411,7 +2456,7 @@ code {
     }
 
     .review-timeline {
-        width: 18rem;
+        width: 19.5rem;
         flex-shrink: 0;
         overflow: hidden;
     }
@@ -2449,7 +2494,7 @@ code {
 
 @media (min-width: 1440px) {
     .review-timeline {
-        width: 20rem;
+        width: 21.5rem;
     }
 }
 
@@ -2713,6 +2758,18 @@ code {
     position: relative;
     display: inline-flex;
     align-items: center;
+}
+
+@media (hover: hover) {
+    .timeline-event-more-wrapper {
+        opacity: 0.45;
+        transition: opacity 0.15s ease;
+    }
+
+    .timeline-event:hover .timeline-event-more-wrapper,
+    .timeline-event:focus-within .timeline-event-more-wrapper {
+        opacity: 1;
+    }
 }
 
 .timeline-event-more-menu {

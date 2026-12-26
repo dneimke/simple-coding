@@ -535,9 +535,9 @@ async function captureVideoUrlAttachmentSnapshots(browser, baseUrl, results) {
         const urlPage = await urlCtx.newPage();
 
         await urlPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
-        await urlPage.waitForSelector('#attach-video-btn');
+        await urlPage.waitForSelector('#stage-attach-video-btn');
 
-        await urlPage.click('#attach-video-btn');
+        await urlPage.click('#stage-attach-video-btn');
         await urlPage.waitForSelector('#attach-video-modal:not(.hidden)');
         await urlPage.waitForSelector('#video-url-input');
 
