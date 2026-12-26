@@ -29,8 +29,9 @@ Follow [context/brand.md](../../../context/brand.md) for all visual and copy sta
 - **Top Safe Zone (`0–165px`)**: Reserved clear of the Reels header/camera UI (`headerMarginTop: 165`).
 - **Bottom Safe Zone (`1520–1920px`)**: Reserved clear of the Instagram account handle, caption, audio ticker, and progress bar.
 - **Right-Side Action Margin**: Caption bar width is `820px` centered (`130px` margins on left and right) so text never collides with Like/Comment/Share icons.
-- **Phone Bezel**: `screenH: 1100`, `screenW: 508`, `bezelPad: 12` so the header, device, and lower-third caption bar all sit inside `y = 165..1513px`.
-- **Total Runtime**: Keep total video duration **under 60 seconds** (target `20–45s`, `3–5` shots).
+- **Mobile Viewport Framing (`zoom: 1.0`)**: Portrait captures (`390×844` @ `2x`) render at `1.0x` inside the `508×1100` bezel (`JourneyVideo.tsx` enforces `scale = 1` for `portrait`) so 100% of the mobile UI, modal edges, and outer buttons fit without horizontal clipping.
+- **Brisk Pacing (`25–35s` target, max `60s`)**: Keep spoken narration to `10–15` words (`~3–4.5s`) per beat in helpful instructor style, with `~0.4–0.6s` post-tap settle (`postHoldMs: 450–600`) and a `1.0s` (`30`-frame) outro card.
+- **Tap Highlights & Exact Labels**: Tap highlights auto-fade `0.55s` after `clickCompleteSec` (unless `keepHighlightAfterClick: true`) so rings never linger over state-changed buttons, and narration/captions must match exact live button labels (e.g., `Start Clock`).
 
 ## Subagent Workflow (Video Producer)
 

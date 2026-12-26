@@ -175,8 +175,13 @@ function resolveCameraState(
     fps: number,
     beats: TelemetryBeat[],
     screenW: number,
-    screenH: number
+    screenH: number,
+    format: VideoFormat
 ) {
+    // Portrait mobile captures fit 100% of the 390x844 UI inside the bezel without horizontal clipping.
+    if (format === 'portrait') {
+        return { scale: 1, tx: 0, ty: 0 };
+    }
     const zoomedBeats = beats.filter((b) => b.zoomTarget > 1.001);
     if (zoomedBeats.length === 0) {
         return { scale: 1, tx: 0, ty: 0 };
@@ -212,16 +217,10 @@ function resolveCameraState(
 function findActiveCaptionBeat(currentTimeSec: number, beats: TelemetryBeat[]): TelemetryBeat | null {
     if (beats.length === 0) return null;
     for (let i = beats.length - 1; i >= 0; i--) {
-        const b = beats[i];
-        const start = Math.max(0, b.timestampSec - 0.14);
-        const end = b.beatEndSec + 0.12;
-        if (currentTimeSec >= start && currentTimeSec <= end) {
-            return b;
+        const start = Math.max(0, beats[i].timestampSec - 0.14);
+        if (currentTimeSec >= start) {
+            return beats[i];
         }
-    }
-    const lastBeat = beats[beats.length - 1];
-    if (currentTimeSec > lastBeat.beatEndSec) {
-        return lastBeat;
     }
     return beats[0];
 }
@@ -405,7 +404,8 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
         fps,
         beats,
         layout.screenW,
-        layout.screenH
+        layout.screenH,
+        format
     );
     const activeBeat = findActiveCaptionBeat(currentTimeSec, beats);
     const lastBeat = beats[beats.length - 1];

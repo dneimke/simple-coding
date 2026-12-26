@@ -25,6 +25,6 @@ Both the **Intro Card** (`hook` beat) and **Outro Card** (post-payoff slate) fol
 ## 4. Voice & Copy Guidelines
 - **Persona (Helpful Instructor):** Write narration as a calm, helpful instructor guiding a coach or analyst—sound natural and conversational, explaining **what** we are doing and **why** it helps on the sideline (avoid terse, robotic commands).
 - **Canonical Terminology:** Use exact in-app names (e.g., `Simple Board configuration`, `Ready Match`, `Match Review`), never developer jargon (`localStorage`, `JSON`, `DOM`, etc.).
-- **Narration vs. Captions:** Let spoken **Narration** explain the "what + why" naturally (~2–4s per shot); keep on-screen **Captions** punchy (`≤ 8 words`) so they fit cleanly in the `820px` caption bar.
-- **Runtime:** Under `60s` total (target `25–45s`, `3–5` shots).
+- **Narration vs. Captions:** Let spoken **Narration** explain the "what + why" crisply (`10–15` words / `~3–4.5s` per beat); keep on-screen **Captions** punchy (`≤ 8 words`) so they fit cleanly in the `820px` caption bar.
+- **Runtime:** Under `60s` total (target `25–35s`, `3–5` shots, `~0.4–0.6s` post-tap settle).
 - **Pronunciation:** Handled automatically in `scripts/video/generate-voiceover.mjs` (`A25E`, `BS1`–`4`, `CE`, `PC`, `Sportscode`, `MyVA`).

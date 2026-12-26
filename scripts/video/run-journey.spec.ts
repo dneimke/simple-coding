@@ -315,8 +315,8 @@ async function executeManifestStep(opts: {
 
     const elapsedSinceBeatStartMs =
         performance.now() - (videoStartMs + primaryTarget.timestampSec * 1000);
-    const minPostHoldMs = Number(stepConfig.postHoldMs ?? 600);
-    const requiredTotalBeatMs = Math.ceil(audioDurationSec * 1000) + 320;
+    const minPostHoldMs = Number(stepConfig.postHoldMs ?? 450);
+    const requiredTotalBeatMs = Math.ceil(audioDurationSec * 1000) + 180;
     const neededPostHoldMs = Math.max(
         minPostHoldMs,
         requiredTotalBeatMs - Math.round(elapsedSinceBeatStartMs)
@@ -328,10 +328,10 @@ async function executeManifestStep(opts: {
 
     const lastSub = subTargets[subTargets.length - 1];
     const lastConfig = followUps.length > 0 ? followUps[followUps.length - 1] : stepConfig;
-    const keepLastAfterClick = lastConfig.keepHighlightAfterClick !== false;
+    const keepLastAfterClick = lastConfig.keepHighlightAfterClick === true;
     lastSub.highlightEndSec = keepLastAfterClick
         ? Number((beatEndSec - 0.1).toFixed(3))
-        : Number((lastSub.clickCompleteSec - 0.04).toFixed(3));
+        : Number(Math.min(beatEndSec - 0.1, lastSub.clickCompleteSec + 0.55).toFixed(3));
 
     return {
         index: beatIndex,
@@ -471,7 +471,7 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
         if (manifest.hookNarration) {
             const hookStartSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
             const hookAudioSec = durationsMap.get('hook')?.durationSec ?? 2.2;
-            const hookHoldMs = Math.max(1650, Math.ceil(hookAudioSec * 1000) + 300);
+            const hookHoldMs = Math.max(1200, Math.ceil(hookAudioSec * 1000) + 180);
             await page.waitForTimeout(hookHoldMs);
             const hookEndSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
 
@@ -601,8 +601,8 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
             const outroStartSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
             const outroAudioSec = durationsMap.get('outro')?.durationSec ?? 2.4;
             const outroHoldMs = Math.max(
-                Number(outroCfg.postHoldMs ?? 2000),
-                Math.ceil(outroAudioSec * 1000) + 600
+                Number(outroCfg.postHoldMs ?? 1000),
+                Math.ceil(outroAudioSec * 1000) + 200
             );
             await page.waitForTimeout(outroHoldMs);
             const outroEndSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
@@ -640,7 +640,7 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
             });
         }
 
-        await page.waitForTimeout(280);
+        await page.waitForTimeout(120);
         await page.screencast.stop();
         await context.close();
 
