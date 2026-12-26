@@ -172,6 +172,8 @@ async function tapSingleTarget(opts: {
     page: Page;
     selector: string;
     calloutBadge: string;
+    action?: 'click' | 'select' | 'fill';
+    value?: string;
     glideMs: number;
     preClickHoldMs: number;
     releaseMs: number;
@@ -182,6 +184,8 @@ async function tapSingleTarget(opts: {
         page,
         selector,
         calloutBadge,
+        action = 'click',
+        value,
         glideMs,
         preClickHoldMs,
         releaseMs,
@@ -214,7 +218,13 @@ async function tapSingleTarget(opts: {
     });
 
     await page.waitForTimeout(preClickHoldMs);
-    await locator.click();
+    if (action === 'select') {
+        await locator.selectOption(value ?? '');
+    } else if (action === 'fill') {
+        await locator.fill(value ?? '');
+    } else {
+        await locator.click();
+    }
     const clickCompleteSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
 
     await page.waitForTimeout(releaseMs);
@@ -270,6 +280,8 @@ async function executeManifestStep(opts: {
         page,
         selector: stepConfig.selector,
         calloutBadge: primaryBadge,
+        action: stepConfig.action,
+        value: stepConfig.value,
         glideMs: Number(stepConfig.glideMs ?? 270),
         preClickHoldMs: Number(stepConfig.preClickHoldMs ?? 380),
         releaseMs: 100,
@@ -288,6 +300,8 @@ async function executeManifestStep(opts: {
             page,
             selector: fu.selector,
             calloutBadge: fu.calloutBadge || primaryBadge,
+            action: fu.action,
+            value: fu.value,
             glideMs: Number(fu.glideMs ?? 230),
             preClickHoldMs: Number(fu.preClickHoldMs ?? 300),
             releaseMs: 90,

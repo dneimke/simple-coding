@@ -23,6 +23,8 @@ Both the **Intro Card** (`hook` beat) and **Outro Card** (post-payoff slate) fol
 - **Device Bezel:** `508×1100` screen (`bezelPad: 12`) so header + bezel + caption bar fit inside `y = 165..1513px`.
 
 ## 4. Voice & Copy Guidelines
-- **Runtime:** Under `60s` (target `20–45s`, `3–5` shots).
-- **Spoken Copy:** Concise, coach/analyst-friendly language. Zero developer jargon (`localStorage`, `JSON`, `DOM`, etc.).
+- **Persona (Helpful Instructor):** Write narration as a calm, helpful instructor guiding a coach or analyst—sound natural and conversational, explaining **what** we are doing and **why** it helps on the sideline (avoid terse, robotic commands).
+- **Canonical Terminology:** Use exact in-app names (e.g., `Simple Board configuration`, `Ready Match`, `Match Review`), never developer jargon (`localStorage`, `JSON`, `DOM`, etc.).
+- **Narration vs. Captions:** Let spoken **Narration** explain the "what + why" naturally (~2–4s per shot); keep on-screen **Captions** punchy (`≤ 8 words`) so they fit cleanly in the `820px` caption bar.
+- **Runtime:** Under `60s` total (target `25–45s`, `3–5` shots).
 - **Pronunciation:** Handled automatically in `scripts/video/generate-voiceover.mjs` (`A25E`, `BS1`–`4`, `CE`, `PC`, `Sportscode`, `MyVA`).

@@ -26,7 +26,8 @@ Create a concise, shoot-ready Markdown brief in `briefs/weekly/YYYY-MM-DD-<slug>
 
 4. **Author `briefs/weekly/YYYY-MM-DD-<slug>.md`:**
    - Keep `Title` short and punchy (it appears as the subtitle under `SIMPLE CODING` on both the Intro and Outro cards).
-   - Keep each shot's `Narration` to 1 short spoken sentence (~1.5–2.5s) and `Caption` to ≤ 8 words so it fits cleanly in the `820px` caption bar.
+   - **Helpful Instructor Voice (`Narration`):** Write each shot's `Narration` as a natural, helpful instructor explaining **what** we are doing and **why** it matters on the sideline (e.g., *"Next, we'll set up our two teams so every event tag is automatically prefixed and colour-coded."*), using canonical product names (`Simple Board configuration`, etc.) and keeping total runtime under `60s`.
+   - **Punchy On-Screen `Caption`:** Keep `Caption` to ≤ 8 words so it fits cleanly in the `820px` caption bar.
    - End with a clear **Outro / Payoff** (e.g., opening `Log → Recent`, `Statistics`, or `Presentation Mode` to show the result).
 
 5. **Handoff:**
