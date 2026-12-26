@@ -71,21 +71,23 @@ function getFrameLayout(format: VideoFormat): FrameLayout {
         };
     }
 
-    // 1080x1920 portrait mobile device bezel housing iPhone 14 (390x844) capture
-    const screenW = 676;
-    const screenH = Math.round(screenW * (844 / 390)); // 1463px
+    // 1080x1920 Instagram Reel safe-zone layout:
+    // Top >=165px clear of Reels header; bottom >=400px clear of caption/audio UI;
+    // captionWidth 820px leaves 130px margins clear of right-side action icons.
+    const screenH = 1100;
+    const screenW = Math.round(screenH * (390 / 844)); // 508px
     return {
         screenW,
         screenH,
-        bezelPad: 16,
-        outerRadius: 54,
-        innerRadius: 40,
-        captionWidth: 936,
-        captionMinHeight: 150,
-        captionFontSize: 33,
-        headerMarginTop: 42,
-        headerMarginBottom: 20,
-        captionMarginTop: 26,
+        bezelPad: 12,
+        outerRadius: 44,
+        innerRadius: 32,
+        captionWidth: 820,
+        captionMinHeight: 124,
+        captionFontSize: 28,
+        headerMarginTop: 165,
+        headerMarginBottom: 14,
+        captionMarginTop: 18,
         isIpadLandscape: false
     };
 }
@@ -208,6 +210,7 @@ function resolveCameraState(
 }
 
 function findActiveCaptionBeat(currentTimeSec: number, beats: TelemetryBeat[]): TelemetryBeat | null {
+    if (beats.length === 0) return null;
     for (let i = beats.length - 1; i >= 0; i--) {
         const b = beats[i];
         const start = Math.max(0, b.timestampSec - 0.14);
@@ -216,7 +219,11 @@ function findActiveCaptionBeat(currentTimeSec: number, beats: TelemetryBeat[]): 
             return b;
         }
     }
-    return beats[0] ?? null;
+    const lastBeat = beats[beats.length - 1];
+    if (currentTimeSec > lastBeat.beatEndSec) {
+        return lastBeat;
+    }
+    return beats[0];
 }
 
 const SingleTargetBox: React.FC<{
@@ -401,6 +408,12 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
         layout.screenH
     );
     const activeBeat = findActiveCaptionBeat(currentTimeSec, beats);
+    const lastBeat = beats[beats.length - 1];
+    const isOutroCard =
+        format === 'portrait' &&
+        Boolean(lastBeat) &&
+        currentTimeSec > lastBeat.beatEndSec + 0.15;
+    const isHookIntro = format === 'portrait' && activeBeat?.id === 'hook';
 
     return (
         <AbsoluteFill
@@ -565,6 +578,119 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                                 pointerEvents: 'none'
                             }}
                         />
+                    ) : null}
+
+                    {/* Branded Portrait Intro Card */}
+                    {isHookIntro ? (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                opacity: interpolate(
+                                    currentTimeSec,
+                                    [
+                                        Math.max(0, (activeBeat?.beatEndSec ?? 2.2) - 0.25),
+                                        activeBeat?.beatEndSec ?? 2.2
+                                    ],
+                                    [1, 0],
+                                    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+                                ),
+                                background:
+                                    'radial-gradient(circle at 50% 42%, rgba(30, 58, 138, 0.98) 0%, rgba(15, 23, 42, 0.99) 65%, #020617 100%)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 32,
+                                textAlign: 'center',
+                                gap: 16,
+                                pointerEvents: 'none'
+                            }}
+                        >
+                            <div
+                                style={{
+                                    width: 64,
+                                    height: 4,
+                                    borderRadius: 999,
+                                    backgroundColor: '#f59e0b'
+                                }}
+                            />
+                            <div
+                                style={{
+                                    fontSize: 40,
+                                    fontWeight: 900,
+                                    letterSpacing: '0.06em',
+                                    color: '#f8fafc',
+                                    lineHeight: 1.08,
+                                    textTransform: 'uppercase'
+                                }}
+                            >
+                                SIMPLE CODING
+                            </div>
+                            <div
+                                style={{
+                                    fontSize: 20,
+                                    fontWeight: 600,
+                                    color: '#fbbf24',
+                                    lineHeight: 1.3,
+                                    maxWidth: 420
+                                }}
+                            >
+                                {title}
+                            </div>
+                        </div>
+                    ) : null}
+
+                    {/* Branded Portrait Outro Card */}
+                    {isOutroCard ? (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                background:
+                                    'radial-gradient(circle at 50% 42%, rgba(30, 58, 138, 0.98) 0%, rgba(15, 23, 42, 0.99) 65%, #020617 100%)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 32,
+                                textAlign: 'center',
+                                gap: 16,
+                                pointerEvents: 'none'
+                            }}
+                        >
+                            <div
+                                style={{
+                                    width: 64,
+                                    height: 4,
+                                    borderRadius: 999,
+                                    backgroundColor: '#10b981'
+                                }}
+                            />
+                            <div
+                                style={{
+                                    fontSize: 40,
+                                    fontWeight: 900,
+                                    letterSpacing: '0.06em',
+                                    color: '#f8fafc',
+                                    lineHeight: 1.08,
+                                    textTransform: 'uppercase'
+                                }}
+                            >
+                                SIMPLE CODING
+                            </div>
+                            <div
+                                style={{
+                                    fontSize: 20,
+                                    fontWeight: 600,
+                                    color: '#34d399',
+                                    lineHeight: 1.3,
+                                    maxWidth: 420
+                                }}
+                            >
+                                {title}
+                            </div>
+                        </div>
                     ) : null}
                 </div>
             </div>

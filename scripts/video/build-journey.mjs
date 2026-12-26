@@ -150,7 +150,12 @@ function extractJourneyKeyframes(finalMp4Path, framesDir, beats) {
 async function main() {
     const cliArgs = process.argv.slice(2);
     const renderOnly = cliArgs.includes('--render-only');
-    const rawArg = cliArgs.find((a) => !a.startsWith('--'));
+    const isReel = cliArgs.includes('--reel');
+    const outFlagIdx = cliArgs.indexOf('--out');
+    const explicitOutArg = outFlagIdx >= 0 ? cliArgs[outFlagIdx + 1] : null;
+    const rawArg = cliArgs.find(
+        (a, idx) => !a.startsWith('--') && idx !== outFlagIdx + 1
+    );
     const { manifestPath, manifest, outputDir, formatSpec } = loadJourneyManifest(rawArg);
 
     console.log(`\n=== Building Video Journey: ${manifest.id} (${manifest.format}) ===`);
@@ -181,7 +186,8 @@ async function main() {
         formatSpec.upscaleSize
     );
     const hasAudio = lockVoiceoverToTelemetry(outputDir, beats, sourceDurationSec);
-    const durationInFrames = Math.max(90, Math.ceil(sourceDurationSec * FPS));
+    const outroCardFrames = manifest.format === 'portrait' ? 45 : 0;
+    const durationInFrames = Math.max(90, Math.ceil(sourceDurationSec * FPS) + outroCardFrames);
 
     const props = {
         journeyId: manifest.id,
@@ -223,6 +229,17 @@ async function main() {
     frames.forEach((f) => {
         console.log(`  [${f.id} · ${f.stepTitle} @ ${f.seekSec}s] -> ${f.framePath}`);
     });
+
+    if (isReel || explicitOutArg) {
+        const destPath = explicitOutArg
+            ? path.isAbsolute(explicitOutArg)
+                ? explicitOutArg
+                : path.resolve(ROOT_DIR, explicitOutArg)
+            : path.join(ROOT_DIR, 'output', 'clips', `${manifest.id}-reel.mp4`);
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.copyFileSync(finalMp4Path, destPath);
+        console.log(`Copied reel deliverable: ${destPath}`);
+    }
 }
 
 main().catch((err) => {

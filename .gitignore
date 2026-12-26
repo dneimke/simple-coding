@@ -51,6 +51,7 @@ reports/
 
 # Exported video clips and highlight reels
 out/
+output/
 artifacts/
 test-results/
 
