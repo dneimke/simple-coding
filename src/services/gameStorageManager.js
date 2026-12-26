@@ -96,10 +96,10 @@ function mergeUpdatedGameRecord(existing, updatedData) {
 export class GameStorageManager {
     /**
      * Initialize the GameStorageManager
-     * @param {number} maxGames - Maximum number of games to store
+     * @param {number} maxGames - Maximum number of games to store (Infinity for uncapped)
      * @param {string} storageKey - localStorage key for saved games
      */
-    constructor(maxGames = 20, storageKey = 'fieldHockeyGames_v1') {
+    constructor(maxGames = Infinity, storageKey = 'fieldHockeyGames_v1') {
         this.MAX_GAMES = maxGames;
         this.STORAGE_KEY = storageKey;
         this._cachedRaw = null;
@@ -154,8 +154,8 @@ export class GameStorageManager {
             const newGame = { id: generateGameId(), ...game };
             games.unshift(newGame);
 
-            // Prune if exceeding max limit
-            if (games.length > this.MAX_GAMES) {
+            // Prune only if an explicit finite positive cap is configured
+            if (Number.isFinite(this.MAX_GAMES) && this.MAX_GAMES > 0 && games.length > this.MAX_GAMES) {
                 games.splice(this.MAX_GAMES);
                 logger.log(`Pruned game list to ${this.MAX_GAMES} games`);
             }
@@ -200,7 +200,7 @@ export class GameStorageManager {
                 games[index] = mergedGame;
             } else {
                 games.unshift(mergedGame);
-                if (games.length > this.MAX_GAMES) {
+                if (Number.isFinite(this.MAX_GAMES) && this.MAX_GAMES > 0 && games.length > this.MAX_GAMES) {
                     games.splice(this.MAX_GAMES);
                 }
             }

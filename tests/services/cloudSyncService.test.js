@@ -36,7 +36,7 @@ jest.mock('../../src/services/gameStorageManager.js', () => ({
         saveGame: jest.fn(() => true),
         upsertGame: jest.fn(() => true),
         STORAGE_KEY: 'fieldHockeyGames_v1',
-        MAX_GAMES: 20
+        MAX_GAMES: Infinity
     }
 }));
 
@@ -73,6 +73,17 @@ describe('CloudSyncService', () => {
         test('extractGameIdFromRemoteFileName extracts game id suffix', () => {
             expect(extractGameIdFromRemoteFileName('fire-vs-tigers_game-123.xml')).toBe('game-123');
             expect(extractGameIdFromRemoteFileName('game-xyz.xml')).toBe('game-xyz');
+        });
+
+        test('reconcileCloudGames retains more than 20 games when maxGames is uncapped', () => {
+            const localGames = Array.from({ length: 25 }, (_, i) => ({
+                id: `game-${i}`,
+                teams: `Team A vs Team ${i}`,
+                timestamp: new Date(2026, 0, i + 1).toISOString(),
+                events: []
+            }));
+            const result = reconcileCloudGames(localGames, [], { maxGames: Infinity });
+            expect(result.updatedLocalGames).toHaveLength(25);
         });
 
         test('generateGameXml and parseXmlToEvents round-trip videoUrl and lastUpdated', () => {

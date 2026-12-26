@@ -743,7 +743,9 @@ export class CloudSyncService {
                 deletedGameIds: config.deletedGameIds,
                 remoteFileMeta: metaAfterTrash,
                 activeRemoteIds,
-                maxGames: gameStorageManager.MAX_GAMES || 20
+                maxGames: Number.isFinite(gameStorageManager.MAX_GAMES) && gameStorageManager.MAX_GAMES > 0
+                    ? gameStorageManager.MAX_GAMES
+                    : 0
             });
 
             storageService.setItem(gameStorageManager.STORAGE_KEY, updatedLocalGames);
