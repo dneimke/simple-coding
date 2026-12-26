@@ -38,7 +38,7 @@ describe('createGameCard', () => {
             'Add Events from File…',
             'Export for Sportscode',
             'Sequence trial',
-            'Rename',
+            'Edit match',
             'Delete'
         ]);
 

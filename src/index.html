@@ -750,6 +750,34 @@
         </form>
     </div>
 
+    <!-- Edit saved match title and team colours -->
+    <div id="editMatchModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editMatchModalTitle">
+        <form id="editMatchForm" class="modal-panel max-w-md" novalidate>
+            <h2 id="editMatchModalTitle" class="modal-title">Edit match</h2>
+            <div class="mb-4">
+                <label for="editMatchTitleInput" class="field-label">Match name</label>
+                <input id="editMatchTitleInput" type="text" autocomplete="off" class="field"
+                    placeholder="Team A vs Team B">
+            </div>
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="field-label mb-0">Team 1 colour</span>
+                    <button id="editMatchClearColors" type="button" class="link-button text-xs">Clear colours</button>
+                </div>
+                <div id="editMatchSwatches1" class="flex flex-wrap gap-2" role="group" aria-label="Team 1 colour"></div>
+            </div>
+            <div class="mb-2">
+                <span class="field-label">Team 2 colour</span>
+                <div id="editMatchSwatches2" class="flex flex-wrap gap-2" role="group" aria-label="Team 2 colour"></div>
+            </div>
+            <p id="editMatchError" class="banner banner-error hidden mt-3" role="alert"></p>
+            <div class="modal-actions">
+                <button id="editMatchCancel" type="button" class="btn btn-secondary">Cancel</button>
+                <button type="submit" id="editMatchSubmit" class="event-button btn-blue">Save</button>
+            </div>
+        </form>
+    </div>
+
     <!-- Import preview and confirmation -->
     <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
         <div class="modal-panel">
