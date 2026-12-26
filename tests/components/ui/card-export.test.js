@@ -136,24 +136,24 @@ describe('Export XML Functionality', () => {
         document.body.removeChild = jest.fn();
     });
 
-    test('Export XML is an item in the More menu', () => {
+    test('Export for Sportscode is an item in the More menu', () => {
         const card = createGameCard({
             game: mockGame,
             index: 0,
             ...mockHandlers
         });
 
-        expect(findMenuItem(card, 'Export XML')).toBeDefined();
+        expect(findMenuItem(card, 'Export for Sportscode')).toBeDefined();
     });
 
-    test('Export XML click should generate XML file and trigger download', () => {
+    test('Export for Sportscode click should generate XML file and trigger download', () => {
         const card = createGameCard({
             game: mockGame,
             index: 0,
             ...mockHandlers
         });
 
-        const exportButton = findMenuItem(card, 'Export XML');
+        const exportButton = findMenuItem(card, 'Export for Sportscode');
 
         // Simulate click on export button
         const mockStopPropagation = jest.fn();
@@ -247,7 +247,7 @@ describe('Saved game actions', () => {
         expect(findReviewButton(card)).toBeUndefined();
     });
 
-    test('the menu starts hidden and lists Continue coding, Sequence trial, View log, Export XML, Rename, Delete', () => {
+    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Sequence trial, Rename, Delete', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
 
         const { toggle, menu, items } = getMenuParts(card);
@@ -256,9 +256,9 @@ describe('Saved game actions', () => {
         expect(toggle.setAttribute).toHaveBeenCalledWith('aria-label', 'More actions for Test Team vs Opponent');
         expect(items.map(item => item.textContent)).toEqual([
             'Continue coding',
-            'Sequence trial',
             'View log',
-            'Export XML',
+            'Export for Sportscode',
+            'Sequence trial',
             'Rename',
             'Delete'
         ]);
@@ -305,13 +305,13 @@ describe('Saved game actions', () => {
         expect(findMenuItem(card, 'View log')).toBeUndefined();
     });
 
-    test('Append XML… is listed when onAppendXml handler is provided', () => {
+    test('Add Events from File… is listed when onAppendXml handler is provided', () => {
         const onAppendXml = jest.fn();
         const card = createGameCard({ game, index: 0, ...handlers, onAppendXml });
-        expect(findMenuItem(card, 'Append XML…')).toBeDefined();
+        expect(findMenuItem(card, 'Add Events from File…')).toBeDefined();
 
         const stopPropagation = jest.fn();
-        findMenuItem(card, 'Append XML…').onclick({ stopPropagation });
+        findMenuItem(card, 'Add Events from File…').onclick({ stopPropagation });
         expect(stopPropagation).toHaveBeenCalled();
         expect(onAppendXml).toHaveBeenCalled();
     });

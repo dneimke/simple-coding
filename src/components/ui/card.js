@@ -255,13 +255,29 @@ function createGameCardDetails(game, title, onSelect) {
         gameTitleRow.appendChild(viewIssuesBtn);
     }
 
-    const gameTimestamp = document.createElement('p');
-    gameTimestamp.textContent = `Saved on: ${new Date(game.timestamp).toLocaleString()}`;
+    const events = Array.isArray(game?.events) ? game.events : [];
+    const parsedDate = game?.timestamp ? new Date(game.timestamp) : null;
+    const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
 
-    const eventCount = document.createElement('p');
-    eventCount.textContent = `Events: ${game.events.length}`;
+    const metaRow = document.createElement('div');
+    metaRow.className = 'saved-game-meta-row';
 
-    gameDetails.append(gameTitleRow, gameTimestamp, eventCount);
+    if (hasValidDate) {
+        const gameTimestamp = document.createElement('span');
+        gameTimestamp.className = 'saved-game-date';
+        gameTimestamp.textContent = parsedDate.toLocaleString(undefined, {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+        });
+        metaRow.appendChild(gameTimestamp);
+    }
+
+    const eventBadge = document.createElement('span');
+    eventBadge.className = 'saved-game-pill';
+    eventBadge.textContent = `${events.length} ${events.length === 1 ? 'event' : 'events'}`;
+    metaRow.appendChild(eventBadge);
+
+    gameDetails.append(gameTitleRow, metaRow);
 
     if (onSelect) {
         gameDetails.classList.add('cursor-pointer');
@@ -368,10 +384,10 @@ function createGameCardActions(game, title, index, handlers) {
 
     const menu = createGameMenu(title, [
         onContinueCoding && { text: 'Continue coding', onClick: onContinueCoding },
-        onSequenceTrial && { text: 'Sequence trial', icon: 'fa-flask', onClick: onSequenceTrial },
         onViewLog && { text: 'View log', onClick: onViewLog },
-        onAppendXml && { text: 'Append XML…', onClick: onAppendXml },
-        { text: 'Export XML', onClick: () => exportGameXmlWithPrompt(game, index) },
+        onAppendXml && { text: 'Add Events from File…', onClick: onAppendXml },
+        { text: 'Export for Sportscode', onClick: () => exportGameXmlWithPrompt(game, index) },
+        onSequenceTrial && { text: 'Sequence trial', icon: 'fa-flask', onClick: onSequenceTrial },
         { text: 'Rename', onClick: onRename },
         { text: 'Delete', onClick: onDelete, danger: true }
     ].filter(Boolean));
