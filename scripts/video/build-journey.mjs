@@ -147,6 +147,14 @@ function extractJourneyKeyframes(finalMp4Path, framesDir, beats) {
     return extracted;
 }
 
+function readBrandDisplayUrl() {
+    const brandPath = path.join(ROOT_DIR, 'context', 'brand.md');
+    if (!fs.existsSync(brandPath)) return 'matchlib.com';
+    const content = fs.readFileSync(brandPath, 'utf8');
+    const match = content.match(/Primary Public URL:\*\*\s*`([^`]+)`/i);
+    return match?.[1]?.trim() || 'matchlib.com';
+}
+
 async function main() {
     const cliArgs = process.argv.slice(2);
     const renderOnly = cliArgs.includes('--render-only');
@@ -186,7 +194,7 @@ async function main() {
         formatSpec.upscaleSize
     );
     const hasAudio = lockVoiceoverToTelemetry(outputDir, beats, sourceDurationSec);
-    const outroCardFrames = manifest.format === 'portrait' ? 45 : 0;
+    const outroCardFrames = manifest.format === 'portrait' ? 75 : 0;
     const durationInFrames = Math.max(90, Math.ceil(sourceDurationSec * FPS) + outroCardFrames);
 
     const props = {
@@ -197,6 +205,7 @@ async function main() {
         durationInFrames,
         videoFileName: path.basename(sourceMp4Path),
         audioFileName: hasAudio ? path.basename(voiceoverMp3Path) : '',
+        displayUrl: readBrandDisplayUrl(),
         beats
     };
     fs.writeFileSync(propsJsonPath, `${JSON.stringify(props, null, 2)}\n`, 'utf8');

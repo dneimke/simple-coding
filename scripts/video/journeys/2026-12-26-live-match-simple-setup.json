@@ -1,0 +1,97 @@
+{
+  "$schema": "./journey.schema.json",
+  "id": "2026-12-26-live-match-simple-setup",
+  "title": "Live Match Setup",
+  "subtitle": "Simple Board Configuration · Bulimba vs Easts on Mobile",
+  "format": "portrait",
+  "url": "/index.html#event-capture",
+  "hookNarration": "Set up a live match on your phone in seconds with the Simple Board configuration.",
+  "hookCaption": "Set up a live match in seconds.",
+  "outroNarration": "Clock running and teams locked in—you're ready to capture every play live.",
+  "outroCaption": "Clock running—ready to code live.",
+  "steps": [
+    {
+      "selector": "#boardSelect",
+      "action": "select",
+      "value": "simple-starter",
+      "stepTitle": "1 · Board",
+      "calloutBadge": "1 · SIMPLE BOARD",
+      "caption": "Select the Simple Board configuration.",
+      "narration": "Choose the Simple Board configuration for six core events—ideal for one-handed phone coding.",
+      "zoom": 1.0,
+      "postHoldMs": 450
+    },
+    {
+      "selector": "#newGameButton",
+      "action": "click",
+      "stepTitle": "2 · Teams",
+      "calloutBadge": "2 · SET UP MATCH",
+      "caption": "Set Bulimba (Green) vs Easts (Black).",
+      "narration": "Set up Bulimba in green and Easts in black so tags prefix automatically.",
+      "zoom": 1.0,
+      "postHoldMs": 450,
+      "waitForSelectorAfter": "#teamSetupModal:not(.hidden)",
+      "followUpActions": [
+        {
+          "selector": "#teamCode1",
+          "action": "fill",
+          "value": "BULIMBA",
+          "calloutBadge": "2 · TEAM 1 BULIMBA",
+          "glideMs": 190,
+          "preClickHoldMs": 180
+        },
+        {
+          "selector": "#teamSwatches1 .team-color-green",
+          "action": "click",
+          "calloutBadge": "2 · BULIMBA GREEN",
+          "glideMs": 190,
+          "preClickHoldMs": 180
+        },
+        {
+          "selector": "#teamCode2",
+          "action": "fill",
+          "value": "EASTS",
+          "calloutBadge": "2 · TEAM 2 EASTS",
+          "glideMs": 190,
+          "preClickHoldMs": 180
+        },
+        {
+          "selector": "#teamSwatches2 .team-color-black",
+          "action": "click",
+          "calloutBadge": "2 · EASTS BLACK",
+          "glideMs": 190,
+          "preClickHoldMs": 180
+        }
+      ]
+    },
+    {
+      "selector": "#teamSetupSubmit",
+      "action": "click",
+      "stepTitle": "3 · Ready",
+      "calloutBadge": "3 · READY MATCH",
+      "caption": "Tap Ready Match to arm the clock.",
+      "narration": "Tap Ready Match to load your team buttons and arm the clock.",
+      "zoom": 1.0,
+      "postHoldMs": 450,
+      "waitForSelectorAfter": "#pauseResumeButton:not(.hidden)"
+    },
+    {
+      "selector": "#pauseResumeButton",
+      "action": "click",
+      "stepTitle": "4 · Start",
+      "calloutBadge": "4 · START CLOCK",
+      "caption": "Tap Start Clock on the umpire's whistle.",
+      "narration": "On the whistle, tap Start Clock so your match timestamps stay in sync.",
+      "zoom": 1.0,
+      "postHoldMs": 550
+    }
+  ],
+  "outro": {
+    "focusSelector": "#timer",
+    "stepTitle": "✓ Live",
+    "calloutBadge": "✓ CLOCK RUNNING",
+    "caption": "Clock running—ready to code live.",
+    "zoom": 1.0,
+    "postHoldMs": 1000
+  }
+}

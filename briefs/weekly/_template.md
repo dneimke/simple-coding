@@ -16,19 +16,19 @@
 1. **Step 1 — <Short Title>**
    - **Action / Target:** <What to tap/click and expected UI change>
    - **Selector hint:** `<CSS selector or button label>`
-   - **Narration:** "<Concise spoken line>"
+   - **Narration:** "<Helpful instructor voice: explain what we are doing and why it helps on the sideline.>"
    - **Caption:** "<Short on-screen caption>"
 
 2. **Step 2 — <Short Title>**
    - **Action / Target:** <What to tap/click and expected UI change>
    - **Selector hint:** `<CSS selector or button label>`
-   - **Narration:** "<Concise spoken line>"
+   - **Narration:** "<Helpful instructor voice: explain what we are doing and why it helps on the sideline.>"
    - **Caption:** "<Short on-screen caption>"
 
 3. **Step 3 — <Short Title>**
    - **Action / Target:** <What to tap/click and expected UI change>
    - **Selector hint:** `<CSS selector or button label>`
-   - **Narration:** "<Concise spoken line>"
+   - **Narration:** "<Helpful instructor voice: explain what we are doing and why it helps on the sideline.>"
    - **Caption:** "<Short on-screen caption>"
 
 ## Outro / Payoff (2–3s)

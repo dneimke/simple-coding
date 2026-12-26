@@ -175,8 +175,13 @@ function resolveCameraState(
     fps: number,
     beats: TelemetryBeat[],
     screenW: number,
-    screenH: number
+    screenH: number,
+    format: VideoFormat
 ) {
+    // Portrait mobile captures fit 100% of the 390x844 UI inside the bezel without horizontal clipping.
+    if (format === 'portrait') {
+        return { scale: 1, tx: 0, ty: 0 };
+    }
     const zoomedBeats = beats.filter((b) => b.zoomTarget > 1.001);
     if (zoomedBeats.length === 0) {
         return { scale: 1, tx: 0, ty: 0 };
@@ -212,16 +217,10 @@ function resolveCameraState(
 function findActiveCaptionBeat(currentTimeSec: number, beats: TelemetryBeat[]): TelemetryBeat | null {
     if (beats.length === 0) return null;
     for (let i = beats.length - 1; i >= 0; i--) {
-        const b = beats[i];
-        const start = Math.max(0, b.timestampSec - 0.14);
-        const end = b.beatEndSec + 0.12;
-        if (currentTimeSec >= start && currentTimeSec <= end) {
-            return b;
+        const start = Math.max(0, beats[i].timestampSec - 0.14);
+        if (currentTimeSec >= start) {
+            return beats[i];
         }
-    }
-    const lastBeat = beats[beats.length - 1];
-    if (currentTimeSec > lastBeat.beatEndSec) {
-        return lastBeat;
     }
     return beats[0];
 }
@@ -390,6 +389,9 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
     format,
     videoFileName,
     audioFileName,
+    displayUrl = 'matchlib.com',
+    outroPayoff = 'Track every key play live.',
+    outroCta = 'Try it free — link in bio',
     beats
 }) => {
     const frame = useCurrentFrame();
@@ -405,14 +407,35 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
         fps,
         beats,
         layout.screenW,
-        layout.screenH
+        layout.screenH,
+        format
     );
     const activeBeat = findActiveCaptionBeat(currentTimeSec, beats);
     const lastBeat = beats[beats.length - 1];
+    const outroStartSec = (lastBeat?.beatEndSec ?? 0) + 0.15;
     const isOutroCard =
         format === 'portrait' &&
         Boolean(lastBeat) &&
-        currentTimeSec > lastBeat.beatEndSec + 0.15;
+        currentTimeSec > outroStartSec;
+    const outroProgress = isOutroCard
+        ? clamp(
+              spring({
+                  fps,
+                  frame: frame - Math.round(outroStartSec * fps),
+                  config: { damping: 24, stiffness: 110, mass: 0.9 }
+              }),
+              0,
+              1
+          )
+        : 0;
+    const outroBezelScale = 1 + 0.56 * outroProgress;
+    const captionOpacity = isOutroCard
+        ? 1 -
+          interpolate(currentTimeSec, [outroStartSec, outroStartSec + 0.25], [0, 1], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp'
+          })
+        : 1;
     const isHookIntro = format === 'portrait' && activeBeat?.id === 'hook';
 
     return (
@@ -501,7 +524,12 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     position: 'relative',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
+                    transformOrigin: '50% 6%',
+                    transform:
+                        format === 'portrait' && outroProgress > 0
+                            ? `scale(${outroBezelScale.toFixed(4)})`
+                            : undefined
                 }}
             >
                 {/* Landscape Top-Center iPad Camera Lens */}
@@ -538,6 +566,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             height: layout.screenH,
                             transformOrigin: '0 0',
                             transform: `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
+                            filter: outroProgress > 0 ? `blur(${(outroProgress * 5).toFixed(2)}px)` : undefined,
                             position: 'relative'
                         }}
                     >
@@ -641,66 +670,111 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                         </div>
                     ) : null}
 
-                    {/* Branded Portrait Outro Card */}
+                    {/* Dynamic Portrait Outro Dim Layer over Blurred Capture */}
                     {isOutroCard ? (
                         <div
                             style={{
                                 position: 'absolute',
                                 inset: 0,
+                                opacity: outroProgress,
                                 background:
-                                    'radial-gradient(circle at 50% 42%, rgba(30, 58, 138, 0.98) 0%, rgba(15, 23, 42, 0.99) 65%, #020617 100%)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 32,
-                                textAlign: 'center',
-                                gap: 16,
+                                    'radial-gradient(circle at 50% 44%, rgba(15, 35, 84, 0.80) 0%, rgba(7, 15, 38, 0.88) 65%, rgba(2, 6, 23, 0.94) 100%)',
                                 pointerEvents: 'none'
                             }}
-                        >
-                            <div
-                                style={{
-                                    width: 64,
-                                    height: 4,
-                                    borderRadius: 999,
-                                    backgroundColor: '#10b981'
-                                }}
-                            />
-                            <div
-                                style={{
-                                    fontSize: 40,
-                                    fontWeight: 900,
-                                    letterSpacing: '0.06em',
-                                    color: '#f8fafc',
-                                    lineHeight: 1.08,
-                                    textTransform: 'uppercase'
-                                }}
-                            >
-                                SIMPLE CODING
-                            </div>
-                            <div
-                                style={{
-                                    fontSize: 20,
-                                    fontWeight: 600,
-                                    color: '#34d399',
-                                    lineHeight: 1.3,
-                                    maxWidth: 420
-                                }}
-                            >
-                                {title}
-                            </div>
-                        </div>
+                        />
                     ) : null}
                 </div>
             </div>
 
-            {/* Synced Lower-Third Caption Bar */}
+            {/* Dynamic Portrait Outro Overlay Stack (Native 1080x1920 Safe Zone) */}
+            {isOutroCard ? (
+                <div
+                    style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        top: 320,
+                        bottom: 440,
+                        opacity: outroProgress,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '0 96px',
+                        textAlign: 'center',
+                        gap: 16,
+                        pointerEvents: 'none',
+                        zIndex: 20
+                    }}
+                >
+                    <div
+                        style={{
+                            width: 72,
+                            height: 5,
+                            borderRadius: 999,
+                            backgroundColor: '#10b981',
+                            boxShadow: '0 0 16px rgba(16, 185, 129, 0.6)'
+                        }}
+                    />
+                    <div
+                        style={{
+                            fontSize: 18,
+                            fontWeight: 800,
+                            letterSpacing: '0.12em',
+                            color: '#34d399',
+                            textTransform: 'uppercase'
+                        }}
+                    >
+                        SIMPLE CODING
+                    </div>
+                    <div
+                        style={{
+                            fontSize: 44,
+                            fontWeight: 800,
+                            color: '#ffffff',
+                            lineHeight: 1.15,
+                            textShadow: '0 6px 24px rgba(2, 6, 23, 0.8)'
+                        }}
+                    >
+                        {outroPayoff}
+                    </div>
+                    <div
+                        style={{
+                            fontSize: 22,
+                            fontWeight: 600,
+                            color: '#e2e8f0',
+                            lineHeight: 1.3
+                        }}
+                    >
+                        {outroCta}
+                    </div>
+                    <div
+                        style={{
+                            marginTop: 10,
+                            padding: '14px 34px',
+                            borderRadius: 999,
+                            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                            border: '2px solid #10b981',
+                            color: '#34d399',
+                            fontSize: 26,
+                            fontWeight: 800,
+                            letterSpacing: '0.02em',
+                            boxShadow:
+                                '0 0 32px rgba(16, 185, 129, 0.45), 0 12px 28px rgba(0, 0, 0, 0.5)'
+                        }}
+                    >
+                        {displayUrl}
+                    </div>
+                </div>
+            ) : null}
+
+            {/* Synced Lower-Third Caption Bar (Fades out during Outro) */}
             <div
                 style={{
                     marginTop: layout.captionMarginTop,
                     width: layout.captionWidth,
                     minHeight: layout.captionMinHeight,
+                    opacity: captionOpacity,
                     padding: format === 'portrait' ? '18px 28px' : '13px 26px',
                     borderRadius: 22,
                     backgroundColor: 'rgba(15, 23, 42, 0.94)',
