@@ -368,7 +368,6 @@ function createGameCardActions(game, title, index, handlers) {
 
     const menu = createGameMenu(title, [
         onContinueCoding && { text: 'Continue coding', onClick: onContinueCoding },
-        onMatchReport && { text: 'Match Report', icon: 'fa-chart-pie', onClick: onMatchReport },
         onSequenceTrial && { text: 'Sequence trial', icon: 'fa-flask', onClick: onSequenceTrial },
         onViewLog && { text: 'View log', onClick: onViewLog },
         onAppendXml && { text: 'Append XML…', onClick: onAppendXml },

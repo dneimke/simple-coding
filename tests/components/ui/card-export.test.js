@@ -381,4 +381,17 @@ describe('Saved game actions', () => {
         expect(listDiv.innerHTML).toContain("(invalid time)");
         document.getElementById = origGetElementById;
     });
+
+    test('renders Report as a primary card button without duplicating Match Report in the overflow menu', () => {
+        const onMatchReport = jest.fn();
+        const cardWithReport = createGameCard({ game, index: 0, ...handlers, onMatchReport });
+        const reportBtn = getActions(cardWithReport).find(el => el.textContent === 'Report');
+
+        expect(reportBtn).toBeDefined();
+        expect(findMenuItem(cardWithReport, 'Match Report')).toBeUndefined();
+
+        const cardWithoutReport = createGameCard({ game, index: 0, ...handlers });
+        expect(getActions(cardWithoutReport).find(el => el.textContent === 'Report')).toBeUndefined();
+        expect(findMenuItem(cardWithoutReport, 'Match Report')).toBeUndefined();
+    });
 });
