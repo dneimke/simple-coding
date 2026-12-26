@@ -1,0 +1,37 @@
+# Weekly Feature Reel Brief
+
+- **Date:** YYYY-MM-DD
+- **Slug / Output:** `YYYY-MM-DD-feature` → `output/clips/YYYY-MM-DD-feature-reel.mp4`
+- **Target App / Route:** `/index.html#event-capture` (or `/timeline-video.html?game=sample-game&mock=sample`)
+- **Title:** Simple Coding · <Short Feature Name>
+- **Subtitle:** <Context line, e.g. Adelaide Fire vs NSW Pride · Single-Pass Capture>
+- **Target Runtime:** ~25–45s (max 60s)
+
+## Hook (1.5–2.5s)
+- **Narration:** "<One punchy sentence stating the pain removed or speed gained.>"
+- **Caption:** "<Same or shorter hook caption>"
+
+## Shots (3–5 Steps)
+
+1. **Step 1 — <Short Title>**
+   - **Action / Target:** <What to tap/click and expected UI change>
+   - **Selector hint:** `<CSS selector or button label>`
+   - **Narration:** "<Concise spoken line>"
+   - **Caption:** "<Short on-screen caption>"
+
+2. **Step 2 — <Short Title>**
+   - **Action / Target:** <What to tap/click and expected UI change>
+   - **Selector hint:** `<CSS selector or button label>`
+   - **Narration:** "<Concise spoken line>"
+   - **Caption:** "<Short on-screen caption>"
+
+3. **Step 3 — <Short Title>**
+   - **Action / Target:** <What to tap/click and expected UI change>
+   - **Selector hint:** `<CSS selector or button label>`
+   - **Narration:** "<Concise spoken line>"
+   - **Caption:** "<Short on-screen caption>"
+
+## Outro / Payoff (2–3s)
+- **Action / Focus:** <Optional tab/log button to open and final element to highlight>
+- **Narration:** "<Payoff line, e.g. Logged and ready for Sportscode export.>"
+- **Caption:** "<Short payoff caption>"
