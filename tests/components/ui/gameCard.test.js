@@ -60,8 +60,83 @@ describe('createGameCard', () => {
         });
 
         expect(card.querySelector('script')).toBeNull();
-        expect(card.querySelector('img')).toBeNull();
+        expect(card.querySelector('.saved-game-details img')).toBeNull();
         expect(card.querySelector('.saved-game-details h3')?.textContent).toBe(xssTitle);
+    });
+
+    test('renders split team-color emblem and filename subtitle when teamColors and fileName are provided', () => {
+        const card = createGameCard({
+            game: {
+                id: 'g-colors',
+                teams: 'FIRE vs TIGERS',
+                teamColors: ['red', 'yellow'],
+                metadata: { videoFileName: 'round-4-fire-tigers.mp4' },
+                timestamp: '2026-10-20T09:30:00.000Z',
+                events: [{ event: 'FIRE GOAL', timeMs: 12000 }]
+            },
+            index: 0,
+            ...baseHandlers()
+        });
+
+        expect(card.querySelector('.fa-hockey-puck')).toBeNull();
+        const swatches = card.querySelectorAll('.saved-game-team-swatch');
+        expect(swatches).toHaveLength(2);
+        expect(swatches[0].classList.contains('team-color-red')).toBe(true);
+        expect(swatches[1].classList.contains('team-color-yellow')).toBe(true);
+        expect(card.querySelector('.saved-game-subtitle')?.textContent).toBe('round-4-fire-tigers.mp4');
+    });
+
+    test('falls back to Matchlib stick emblem and omits subtitle when colors and filename are absent', () => {
+        const card = createGameCard({
+            game: {
+                id: 'g-legacy',
+                name: 'SYDNEY vs MELBOURNE',
+                timestamp: '2026-10-20T09:30:00.000Z',
+                events: []
+            },
+            index: 0,
+            ...baseHandlers()
+        });
+
+        expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('SYDNEY vs MELBOURNE');
+        expect(card.querySelector('.saved-game-subtitle')).toBeNull();
+        expect(card.querySelector('.saved-game-fallback-mark')).not.toBeNull();
+        expect(card.querySelector('.fa-hockey-puck')).toBeNull();
+    });
+
+    test('derives title from teamCodes when teams and name are absent', () => {
+        const card = createGameCard({
+            game: {
+                id: 'g-codes',
+                teamCodes: ['NSW', 'VIC'],
+                events: []
+            },
+            index: 2,
+            ...baseHandlers()
+        });
+
+        expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('NSW vs VIC');
+    });
+
+    test('escapes untrusted filename HTML and rejects invalid teamColors', () => {
+        const xssFile = '<img src=x onerror=alert(1)>match.xml';
+        const card = createGameCard({
+            game: {
+                id: 'g-sec',
+                teams: 'A vs B',
+                teamColors: ['red" onclick="alert(1)', 'unknown-color'],
+                metadata: { xmlFileName: xssFile },
+                timestamp: '2026-10-20T09:30:00.000Z',
+                events: []
+            },
+            index: 0,
+            ...baseHandlers()
+        });
+
+        expect(card.querySelector('.saved-game-details img')).toBeNull();
+        expect(card.querySelector('.saved-game-subtitle')?.textContent).toBe(xssFile);
+        expect(card.querySelectorAll('.saved-game-team-swatch')).toHaveLength(0);
+        expect(card.querySelector('.saved-game-fallback-mark')).not.toBeNull();
     });
 
     test('handles missing events array and invalid timestamp gracefully without throwing', () => {

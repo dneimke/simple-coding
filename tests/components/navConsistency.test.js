@@ -41,20 +41,26 @@ describe('Navigation Menu Consistency Across Screens', () => {
                 container = doc;
             });
 
-            test('main menu lists Configure, Help, then Sequence trial, with the brand opening Matches', () => {
+            test('main menu lists Configure and Sequence trial on the left, Help on the right, and GitHub in the footer', () => {
                 const navLinks = Array.from(container.querySelectorAll('#mainMenu .nav-link'));
                 expect(navLinks).toHaveLength(3);
 
                 const linkTexts = navLinks.map(el => el.querySelector('span')?.textContent.trim() || el.textContent.trim());
-                expect(linkTexts).toEqual(['Configure', 'Help', 'Sequence trial']);
+                expect(linkTexts).toEqual(['Configure', 'Sequence trial', 'Help']);
 
                 expect(navLinks[0].getAttribute('href')).toBe(configHref);
-                expect(navLinks[1].getAttribute('href')).toBe(helpHref);
-                expect(navLinks[2].id).toBe('navSequences');
-                expect(navLinks[2].getAttribute('href')).toBe(sequenceHref);
-                expect(navLinks[2].querySelector('.fa-flask')).not.toBeNull();
-                expect(navLinks[2].classList.contains('nav-link-active')).toBe(sequenceCurrent);
-                expect(navLinks[2].getAttribute('aria-current')).toBe(sequenceCurrent ? 'page' : null);
+                expect(navLinks[1].id).toBe('navSequences');
+                expect(navLinks[1].getAttribute('href')).toBe(sequenceHref);
+                expect(navLinks[1].querySelector('.fa-flask')).not.toBeNull();
+                expect(navLinks[1].classList.contains('nav-link-active')).toBe(sequenceCurrent);
+                expect(navLinks[1].getAttribute('aria-current')).toBe(sequenceCurrent ? 'page' : null);
+                expect(navLinks[2].id).toBe('navHelp');
+                expect(navLinks[2].getAttribute('href')).toBe(helpHref);
+
+                expect(container.querySelector('#mainMenu a[href*="github.com"]')).toBeNull();
+                const footerGithub = container.querySelector('.app-footer a[href*="github.com"]');
+                expect(footerGithub).not.toBeNull();
+                expect(footerGithub.getAttribute('rel')).toContain('noopener');
             });
 
             test('does not contain "Event Capture", "Saved Games", or redundant "Matches" link in main menu', () => {
@@ -72,18 +78,29 @@ describe('Navigation Menu Consistency Across Screens', () => {
                 brands.forEach(brand => {
                     expect(brand.tagName.toLowerCase()).toBe('a');
                     expect(brand.getAttribute('href')).toBe(matchesHref);
+                    expect(brand.textContent).toContain('Matchlib - Coding');
+                    expect(brand.textContent).not.toContain('Hockey Tracker');
+                    expect(brand.querySelector('.fa-hockey-puck')).toBeNull();
+                    expect(brand.querySelector('img.app-brand-icon')).not.toBeNull();
                 });
             });
         });
     });
 
-    test('Matches header is simplified with search input and leaves Sequence trial to the nav', () => {
+    test('Matches header is simplified and Saved Matches groups Search, Import, and Cloud Sync above the list', () => {
         const html = fs.readFileSync(path.resolve(process.cwd(), 'src/index.html'), 'utf8');
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const header = doc.querySelector('#saved-games-view .page-header');
         expect(header).not.toBeNull();
         expect(header.querySelector('.page-subtitle')).toBeNull();
-        expect(doc.querySelector('#saved-games-view #savedGamesSearchInput')).not.toBeNull();
+        expect(header.querySelector('#cloudSyncButton')).toBeNull();
+        expect(header.querySelector('#createMatchDropdownButton')).toBeNull();
+
+        const libraryToolbar = doc.querySelector('#saved-games-view .saved-matches-toolbar');
+        expect(libraryToolbar).not.toBeNull();
+        expect(libraryToolbar.querySelector('#savedGamesSearchInput')).not.toBeNull();
+        expect(libraryToolbar.querySelector('#cloudSyncButton')).not.toBeNull();
+        expect(libraryToolbar.querySelector('#createMatchDropdownButton')).not.toBeNull();
         expect(header.querySelector('a[href="spike/sequences/"]')).toBeNull();
     });
 });

@@ -385,7 +385,11 @@ function renderSavedGames() {
             const iconWrap = document.createElement('div');
             iconWrap.className = 'matches-empty-icon';
             iconWrap.setAttribute('aria-hidden', 'true');
-            iconWrap.innerHTML = '<i class="fas fa-hockey-puck"></i>';
+            const emptyImg = document.createElement('img');
+            emptyImg.className = 'saved-game-fallback-mark';
+            emptyImg.src = 'assets/icons/site-icon.png';
+            emptyImg.alt = '';
+            iconWrap.appendChild(emptyImg);
 
             const heading = document.createElement('h2');
             heading.className = 'matches-empty-title';
@@ -739,6 +743,7 @@ function buildFinishCapturePayload(choice, events, elapsedTime, teams) {
     };
     if (teams) {
         payload.teamCodes = teams.map(t => t.code);
+        payload.teamColors = teams.map(t => t.color);
     }
     return payload;
 }
