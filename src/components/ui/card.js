@@ -473,7 +473,7 @@ function createGameCardActions(game, title, index, handlers) {
         onAppendXml && { text: 'Add Events from File…', onClick: onAppendXml },
         { text: 'Export for Sportscode', onClick: () => exportGameXmlWithPrompt(game, index) },
         onSequenceTrial && { text: 'Sequence trial', icon: 'fa-flask', onClick: onSequenceTrial },
-        { text: 'Rename', onClick: onRename },
+        { text: 'Edit match', onClick: onRename },
         { text: 'Delete', onClick: onDelete, danger: true }
     ].filter(Boolean));
 

@@ -76,6 +76,7 @@ function initLiveChordEngine() {
 import { checkStorageQuota } from './utils/storageWarningUtils.js';
 import { draftService, finishCapture } from './services/draftService.js';
 import { openTeamSetupDialog, loadLastTeams, saveLastTeams } from './components/teamSetupDialog.js';
+import { openEditMatchDialog } from './components/editMatchDialog.js';
 import { openCompleteGameDialog } from './components/completeGameDialog.js';
 import { bindFinishMenu, syncCaptureChrome } from './components/captureChrome.js';
 import { createCaptureEventPayload } from './utils/capturePayloadUtils.js';
@@ -213,12 +214,6 @@ function renderActiveMatchBanner() {
     banner.classList.remove('hidden');
 }
 
-function promptNewGameName(game, index) {
-    const currentName = game.teams || `Game ${index + 1}`;
-    const raw = notificationService.prompt('Enter a new name for this game:', currentName);
-    return raw ? raw.trim() : '';
-}
-
 function notifyRenameResult(result, trimmed) {
     if (result === true) {
         renderSavedGames();
@@ -229,11 +224,16 @@ function notifyRenameResult(result, trimmed) {
     notificationService.notify(`Failed to rename the game: ${msg}`, 'error');
 }
 
-function handleRenameSavedGame(game, index) {
-    const trimmed = promptNewGameName(game, index);
-    if (!trimmed) return;
-    const result = gameStorageManager.updateGame(index, { teams: trimmed });
-    notifyRenameResult(result, trimmed);
+async function handleRenameSavedGame(game, index) {
+    const edited = await openEditMatchDialog(game, index);
+    if (!edited) return;
+    const nextMetadata = { ...(game?.metadata || {}), teamColors: edited.teamColors };
+    const result = gameStorageManager.updateGame(index, {
+        teams: edited.teams,
+        teamColors: edited.teamColors,
+        metadata: nextMetadata
+    });
+    notifyRenameResult(result, edited.teams);
 }
 
 function createFilteredEmptyState(query, onClear) {

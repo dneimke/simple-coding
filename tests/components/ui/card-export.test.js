@@ -247,7 +247,7 @@ describe('Saved game actions', () => {
         expect(findReviewButton(card)).toBeUndefined();
     });
 
-    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Sequence trial, Rename, Delete', () => {
+    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Sequence trial, Edit match, Delete', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
 
         const { toggle, menu, items } = getMenuParts(card);
@@ -259,7 +259,7 @@ describe('Saved game actions', () => {
             'View log',
             'Export for Sportscode',
             'Sequence trial',
-            'Rename',
+            'Edit match',
             'Delete'
         ]);
         expect(findMenuItem(card, 'Delete').className).toContain('saved-game-menu-item-danger');
@@ -320,7 +320,7 @@ describe('Saved game actions', () => {
         ['Continue coding', 'onContinueCoding'],
         ['Sequence trial', 'onSequenceTrial'],
         ['View log', 'onViewLog'],
-        ['Rename', 'onRename'],
+        ['Edit match', 'onRename'],
         ['Delete', 'onDelete']
     ])('%s calls %s and stops propagation', (text, handlerName) => {
         const card = createGameCard({ game, index: 0, ...handlers });
