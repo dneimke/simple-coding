@@ -2,13 +2,16 @@
 
 Canonical brand and visual framing rules for **Simple Coding** demo videos and weekly 9:16 Instagram Reels (`scripts/video/remotion/JourneyVideo.tsx`).
 
+- **Primary Public URL:** `matchlib.com`
+
 ## 1. Intro & Outro Card Hierarchy
-Both the **Intro Card** (`hook` beat) and **Outro Card** (post-payoff slate) follow a two-line hierarchy:
-- **Primary Brand Title:** `SIMPLE CODING` — uppercase, extra-bold (`40px`, `fontWeight: 900`, `letterSpacing: 0.06em`, `#f8fafc`).
-- **Subtitle:** The video's `title` (`20px`, `fontWeight: 600`) — no extra third-line tagline on the card.
-- **Accent Rule:** A `64×4px` pill bar above the title:
-  - Intro Card: **Amber** (`#f59e0b` bar, `#fbbf24` subtitle).
-  - Outro Card: **Emerald** (`#10b981` bar, `#34d399` subtitle).
+- **Intro Card (`hook` beat):** Two-line hierarchy with an **Amber** (`#f59e0b`) `64×4px` accent bar:
+  - **Primary Brand Title:** `SIMPLE CODING` — uppercase, extra-bold (`40px`, `fontWeight: 900`, `letterSpacing: 0.06em`, `#f8fafc`).
+  - **Subtitle:** The video's `title` (`20px`, `fontWeight: 600`, `#fbbf24`) — no extra third-line tagline.
+- **Outro Card (`2.5s` / `75` frames post-payoff):** Clean dark branded slate with an **Emerald** (`#10b981`) `64×4px` accent bar and three centered elements inside the Instagram safe zone:
+  1. **One-line payoff:** `Track every key play live.` (`30px`, `fontWeight: 800`, `#f8fafc`)
+  2. **Clear CTA:** `Try it free — link in bio` (`18px`, `fontWeight: 600`, `#cbd5e1`)
+  3. **Display URL pill:** `matchlib.com` (`22px`, `fontWeight: 800`, `#34d399` inside a `1.5px solid #10b981` pill)
 
 ## 2. Palette & Typography
 - **Canvas:** Deep slate-to-navy radial (`#1e3a8a` → `#0f172a` → `#020617`).

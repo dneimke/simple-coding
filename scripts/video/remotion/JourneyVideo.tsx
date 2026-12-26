@@ -647,15 +647,24 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             style={{
                                 position: 'absolute',
                                 inset: 0,
+                                opacity: interpolate(
+                                    currentTimeSec,
+                                    [
+                                        (lastBeat?.beatEndSec ?? 0) + 0.15,
+                                        (lastBeat?.beatEndSec ?? 0) + 0.4
+                                    ],
+                                    [0, 1],
+                                    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+                                ),
                                 background:
                                     'radial-gradient(circle at 50% 42%, rgba(30, 58, 138, 0.98) 0%, rgba(15, 23, 42, 0.99) 65%, #020617 100%)',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                padding: 32,
+                                padding: '36px 28px',
                                 textAlign: 'center',
-                                gap: 16,
+                                gap: 18,
                                 pointerEvents: 'none'
                             }}
                         >
@@ -669,11 +678,10 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             />
                             <div
                                 style={{
-                                    fontSize: 40,
-                                    fontWeight: 900,
-                                    letterSpacing: '0.06em',
-                                    color: '#f8fafc',
-                                    lineHeight: 1.08,
+                                    fontSize: 14,
+                                    fontWeight: 800,
+                                    letterSpacing: '0.1em',
+                                    color: '#34d399',
                                     textTransform: 'uppercase'
                                 }}
                             >
@@ -681,14 +689,40 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                             </div>
                             <div
                                 style={{
-                                    fontSize: 20,
-                                    fontWeight: 600,
-                                    color: '#34d399',
-                                    lineHeight: 1.3,
+                                    fontSize: 30,
+                                    fontWeight: 800,
+                                    color: '#f8fafc',
+                                    lineHeight: 1.2,
                                     maxWidth: 420
                                 }}
                             >
-                                {title}
+                                Track every key play live.
+                            </div>
+                            <div
+                                style={{
+                                    fontSize: 18,
+                                    fontWeight: 600,
+                                    color: '#cbd5e1',
+                                    lineHeight: 1.35
+                                }}
+                            >
+                                Try it free — link in bio
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: 4,
+                                    padding: '10px 24px',
+                                    borderRadius: 999,
+                                    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                                    border: '1.5px solid #10b981',
+                                    color: '#34d399',
+                                    fontSize: 22,
+                                    fontWeight: 800,
+                                    letterSpacing: '0.02em',
+                                    boxShadow: '0 10px 24px rgba(0, 0, 0, 0.4)'
+                                }}
+                            >
+                                matchlib.com
                             </div>
                         </div>
                     ) : null}
