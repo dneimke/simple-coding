@@ -16,6 +16,8 @@ const SAMPLE_GAMES = [
     {
         id: SAMPLE_GAME_ID,
         name: 'FIRE vs TIGERS',
+        teams: 'FIRE vs TIGERS',
+        teamColors: ['red', 'yellow'],
         timestamp: '2026-10-20T10:00:00.000Z',
         events: [
             { event: 'FIRE BS1', timeMs: 45000, isTeam1: true, lead: 3, lag: 7 },

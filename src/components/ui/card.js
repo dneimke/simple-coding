@@ -223,6 +223,82 @@ function showInvalidEventsModal(game, invalidEvents) {
     modal.classList.remove('hidden');
 }
 
+const VALID_TEAM_COLORS = new Set([
+    'red', 'maroon', 'orange', 'yellow', 'green', 'teal', 'sky', 'navy', 'purple', 'black'
+]);
+
+function firstNonEmptyString(values) {
+    return values.find(v => typeof v === 'string' && v.trim().length > 0)?.trim() || null;
+}
+
+function resolveGameTitle(game, index) {
+    const direct = firstNonEmptyString([game?.teams, game?.name, game?.metadata?.teams]);
+    if (direct) return direct;
+
+    const codes = game?.teamCodes;
+    const hasTwoCodes = Array.isArray(codes) && codes.length >= 2;
+    if (hasTwoCodes && codes[0]?.trim?.() && codes[1]?.trim?.()) {
+        return `${codes[0].trim()} vs ${codes[1].trim()}`;
+    }
+    return `Game ${index + 1}`;
+}
+
+function resolveGameFileName(game) {
+    const candidates = [
+        game?.metadata?.videoFileName,
+        game?.metadata?.xmlFileName,
+        game?.videoFileName,
+        game?.xmlFileName,
+        game?.fileName
+    ];
+    for (const candidate of candidates) {
+        if (typeof candidate === 'string' && candidate.trim().length > 0) {
+            return candidate.trim();
+        }
+    }
+    return null;
+}
+
+function resolveTeamColors(game) {
+    const raw = game?.teamColors || game?.metadata?.teamColors;
+    if (!Array.isArray(raw) || raw.length < 2) return null;
+    const [c1, c2] = raw;
+    if (typeof c1 === 'string' && typeof c2 === 'string' && VALID_TEAM_COLORS.has(c1) && VALID_TEAM_COLORS.has(c2)) {
+        return [c1, c2];
+    }
+    return null;
+}
+
+function createGameCardEmblem(game, onSelect) {
+    const icon = document.createElement('div');
+    icon.className = 'saved-game-icon';
+    icon.setAttribute('aria-hidden', 'true');
+
+    const teamColors = resolveTeamColors(game);
+    if (teamColors) {
+        const emblem = document.createElement('div');
+        emblem.className = 'saved-game-team-emblem';
+        teamColors.forEach(color => {
+            const swatch = document.createElement('span');
+            swatch.className = `saved-game-team-swatch team-color-${color}`;
+            emblem.appendChild(swatch);
+        });
+        icon.appendChild(emblem);
+    } else {
+        const fallbackImg = document.createElement('img');
+        fallbackImg.className = 'saved-game-fallback-mark';
+        fallbackImg.src = 'assets/icons/site-icon.png';
+        fallbackImg.alt = '';
+        icon.appendChild(fallbackImg);
+    }
+
+    if (onSelect) {
+        icon.classList.add('cursor-pointer');
+        icon.addEventListener('click', onSelect);
+    }
+    return icon;
+}
+
 function createGameCardDetails(game, title, onSelect) {
     const gameDetails = document.createElement('div');
     gameDetails.className = 'saved-game-details';
@@ -259,6 +335,8 @@ function createGameCardDetails(game, title, onSelect) {
     const parsedDate = game?.timestamp ? new Date(game.timestamp) : null;
     const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
 
+    const fileName = resolveGameFileName(game);
+
     const metaRow = document.createElement('div');
     metaRow.className = 'saved-game-meta-row';
 
@@ -277,7 +355,14 @@ function createGameCardDetails(game, title, onSelect) {
     eventBadge.textContent = `${events.length} ${events.length === 1 ? 'event' : 'events'}`;
     metaRow.appendChild(eventBadge);
 
-    gameDetails.append(gameTitleRow, metaRow);
+    if (fileName) {
+        const subtitle = document.createElement('p');
+        subtitle.className = 'saved-game-subtitle';
+        subtitle.textContent = fileName;
+        gameDetails.append(gameTitleRow, subtitle, metaRow);
+    } else {
+        gameDetails.append(gameTitleRow, metaRow);
+    }
 
     if (onSelect) {
         gameDetails.classList.add('cursor-pointer');
@@ -413,15 +498,8 @@ export const createGameCard = ({
     const gameCard = document.createElement('div');
     gameCard.className = 'saved-game-card';
 
-    const icon = document.createElement('div');
-    icon.className = 'saved-game-icon';
-    icon.innerHTML = `<i class="fas fa-hockey-puck" aria-hidden="true"></i>`;
-    if (onSelect) {
-        icon.classList.add('cursor-pointer');
-        icon.addEventListener('click', onSelect);
-    }
-
-    const title = game.teams ? game.teams : `Game ${index + 1}`;
+    const icon = createGameCardEmblem(game, onSelect);
+    const title = resolveGameTitle(game, index);
     const gameDetails = createGameCardDetails(game, title, onSelect);
     const actions = createGameCardActions(game, title, index, {
         onSelect, onMatchReport, onContinueCoding, onSequenceTrial, onViewLog, onAppendXml, onRename, onDelete

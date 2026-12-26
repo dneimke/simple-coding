@@ -72,6 +72,10 @@ describe('Navigation Menu Consistency Across Screens', () => {
                 brands.forEach(brand => {
                     expect(brand.tagName.toLowerCase()).toBe('a');
                     expect(brand.getAttribute('href')).toBe(matchesHref);
+                    expect(brand.textContent).toContain('Matchlib - Coding');
+                    expect(brand.textContent).not.toContain('Hockey Tracker');
+                    expect(brand.querySelector('.fa-hockey-puck')).toBeNull();
+                    expect(brand.querySelector('img.app-brand-icon')).not.toBeNull();
                 });
             });
         });

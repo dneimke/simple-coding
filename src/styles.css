@@ -158,10 +158,18 @@ code {
     justify-content: center;
     width: 2rem;
     height: 2rem;
+    padding: 2px;
     border-radius: var(--radius-md);
-    background-color: var(--color-accent);
-    color: #ffffff;
-    font-size: 0.875rem;
+    background-color: var(--color-surface);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.app-brand-icon {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .app-nav-icon-button {
@@ -1586,9 +1594,39 @@ code {
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--radius-md);
-    background-color: var(--color-accent-soft);
-    color: var(--color-accent);
-    font-size: 1.125rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.saved-game-team-emblem {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+}
+
+.saved-game-team-swatch {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.saved-game-fallback-mark {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+    display: block;
+    background-color: var(--color-surface);
+}
+
+.saved-game-subtitle {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
 }
 
 .saved-game-details {
