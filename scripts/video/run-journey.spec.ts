@@ -321,10 +321,7 @@ async function executeManifestStep(opts: {
         minPostHoldMs,
         requiredTotalBeatMs - Math.round(elapsedSinceBeatStartMs)
     );
-    const effectivePostHoldMs =
-        stepConfig.waitForSelectorAfter && followUps.length === 0
-            ? Math.min(1150, neededPostHoldMs)
-            : neededPostHoldMs;
+    const effectivePostHoldMs = neededPostHoldMs;
 
     await page.waitForTimeout(effectivePostHoldMs);
     const beatEndSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
