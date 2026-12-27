@@ -214,70 +214,45 @@
 
                     <!-- Video player -->
                     <section id="video-container" class="review-video" aria-label="Video">
-                        <div class="media-card">
-                        <div class="review-video-toolbar media-card-header">
-                            <button id="presentation-mode" type="button" class="btn btn-accent-purple btn-compact">
+                        <div id="review-workflow-actions" class="review-workflow-actions hidden" role="toolbar" aria-label="Match review actions">
+                            <button id="presentation-mode" type="button" class="btn btn-accent-purple btn-compact min-h-[44px] sm:min-h-[34px] hidden">
                                 <i class="fas fa-film text-xs" aria-hidden="true"></i>
                                 <span>Presentation</span>
                             </button>
-                            <button id="label-sweep-btn" type="button" class="btn btn-primary btn-compact" title="Rapidly label unlabelled events clip-by-clip">
-                                <i class="fas fa-tags text-xs" aria-hidden="true"></i>
-                                <span id="label-sweep-text">Sweep Labels</span>
-                            </button>
                             <!-- Playlist controls for presentation mode -->
                             <div id="playlist-controls" class="hidden items-center gap-1">
-                                <button id="prev-favorite" type="button" class="btn btn-dark btn-icon btn-compact"
+                                <button id="prev-favorite" type="button" class="btn btn-dark btn-icon btn-compact min-h-[44px] sm:min-h-[34px]"
                                     aria-label="Previous favorite">
                                     <i class="fas fa-chevron-left text-xs" aria-hidden="true"></i>
                                 </button>
-                                <span id="playlist-counter" class="text-white mx-2 text-sm tabular-nums">0/0</span>
-                                <button id="next-favorite" type="button" class="btn btn-dark btn-icon btn-compact"
+                                <span id="playlist-counter" class="text-slate-700 mx-1.5 text-sm font-medium tabular-nums">0/0</span>
+                                <button id="next-favorite" type="button" class="btn btn-dark btn-icon btn-compact min-h-[44px] sm:min-h-[34px]"
                                     aria-label="Next favorite">
                                     <i class="fas fa-chevron-right text-xs" aria-hidden="true"></i>
                                 </button>
                             </div>
+                            <button id="label-sweep-btn" type="button" class="btn btn-primary btn-compact min-h-[44px] sm:min-h-[34px] hidden" title="Rapidly label unlabelled events clip-by-clip">
+                                <i class="fas fa-tags text-xs" aria-hidden="true"></i>
+                                <span id="label-sweep-text">Sweep Labels</span>
+                            </button>
                             <!-- Sweep controls placeholder (deprecated in favor of dedicated #sweep-dock below video) -->
                             <div id="sweep-controls" class="hidden" aria-hidden="true">
                                 <span id="sweep-counter" class="hidden">0/0</span>
                                 <div id="sweep-chips" class="hidden"></div>
                             </div>
-
                             <div class="review-video-actions ml-auto flex items-center gap-1.5">
-                                <button id="align-video-btn" type="button" class="btn btn-secondary btn-compact hidden" title="Align video to match clock">
+                                <button id="align-video-btn" type="button" class="btn btn-secondary btn-compact min-h-[44px] sm:min-h-[34px] hidden" title="Align video to match clock">
                                     <i class="fas fa-clock text-xs" aria-hidden="true"></i><span>Align Video</span>
                                 </button>
-                                <button id="add-event-fab" type="button" class="btn btn-primary btn-compact hidden">
+                                <button id="add-event-fab" type="button" class="btn btn-primary btn-compact min-h-[44px] sm:min-h-[34px] hidden">
                                     <i class="fas fa-tag text-xs" aria-hidden="true"></i>
                                     <span>Add tag</span>
                                 </button>
-                                <button id="attach-video-btn" type="button" class="btn btn-dark btn-compact hidden" title="Change or remove video">
-                                    <i class="fas fa-video text-xs" aria-hidden="true"></i><span class="hidden sm:inline">Attach Video</span>
-                                </button>
-                                <input type="file" id="video-upload" class="hidden" accept="video/*">
                             </div>
                         </div>
 
-                        <div class="review-video-stage relative">
-                            <video id="video-player" controls preload="metadata" playsinline aria-label="Video player">
-                                Your browser does not support the video tag.
-                            </video>
-                            <!-- Video Stage Empty Overlay -->
-                            <div id="video-stage-empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-900/90 text-white z-10">
-                                <div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 mb-3">
-                                    <i class="fas fa-video text-xl" aria-hidden="true"></i>
-                                </div>
-                                <h3 class="font-bold text-base text-white mb-1">No Video Attached</h3>
-                                <p class="text-xs text-slate-400 max-w-sm mb-4">Attach a web video URL or choose an MP4 recording to code and review events against footage.</p>
-                                <div class="flex flex-wrap items-center justify-center gap-2">
-                                    <button id="stage-attach-video-btn" type="button" class="btn btn-primary btn-compact">
-                                        <i class="fas fa-link text-xs" aria-hidden="true"></i><span>Attach Web Video URL</span>
-                                    </button>
-                                    <button id="stage-upload-file-btn" type="button" class="btn btn-secondary btn-compact">
-                                        <i class="fas fa-file-video text-xs" aria-hidden="true"></i><span>Upload Local File</span>
-                                    </button>
-                                </div>
-                            </div>
-                            <!-- Video Error Overlay -->
+                        <div id="review-media-card-slot">
+                            <!-- Video Error Overlay (mounted into shared media card stage) -->
                             <div id="video-error-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-900/95 text-white z-10 hidden">
                                 <div class="w-12 h-12 rounded-full bg-red-950/80 text-red-400 flex items-center justify-center mb-3">
                                     <i class="fas fa-exclamation-triangle text-xl" aria-hidden="true"></i>
@@ -293,32 +268,13 @@
                                     </button>
                                 </div>
                             </div>
-                            <!-- Presentation HUD Overlay (Lower-Third, non-blocking) -->
+                            <!-- Presentation HUD Overlay (Lower-Third, non-blocking; mounted into shared media card stage) -->
                             <div id="presentation-overlay"
                                 class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 backdrop-blur-sm text-white px-5 py-2.5 rounded-lg border border-slate-700/60 shadow-xl text-center max-w-md w-[90%] pointer-events-none hidden transition-all duration-200"
                                 role="status" aria-live="polite">
                                 <h3 id="presentation-tag" class="text-sm font-bold tracking-wide uppercase text-white mb-0.5"></h3>
                                 <p id="presentation-description" class="text-xs text-slate-300 leading-relaxed"></p>
                             </div>
-                        </div>
-
-                        <!-- Bottom Video Transport Bar (aligned with Sequence trial) -->
-                        <div id="video-transport-controls" class="media-transport-bar">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <button id="review-replay-btn" type="button" class="media-transport-btn font-medium" title="Replay selected event">
-                                    <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
-                                </button>
-                                <button id="rewind-10s" type="button" class="media-transport-btn" aria-label="Rewind 10 seconds">-10s</button>
-                                <button id="rewind-5s" type="button" class="media-transport-btn" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">-5s</button>
-                                <button id="forward-5s" type="button" class="media-transport-btn" aria-label="Forward 5 seconds" title="Forward 5s (→)">+5s</button>
-                                <button id="forward-10s" type="button" class="media-transport-btn" aria-label="Forward 10 seconds">+10s</button>
-                            </div>
-                            <div class="media-speed-group" role="group" aria-label="Playback speed">
-                                <button id="speed-1x" type="button" class="media-speed-btn is-active" data-speed="1">1x</button>
-                                <button id="speed-15x" type="button" class="media-speed-btn" data-speed="1.5">1.5x</button>
-                                <button id="speed-2x" type="button" class="media-speed-btn" data-speed="2">2x</button>
-                            </div>
-                        </div>
                         </div>
 
                         <!-- Active Event Detail Strip (Review mode; sits under media card, yields to Coding/Sweep docks) -->
@@ -442,82 +398,6 @@
     </div>
 
     
-    <!-- Modal for attaching video (URL or local file) -->
-    <div id="attach-video-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="attach-video-modal-title">
-        <div class="modal-panel max-w-md relative">
-            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
-                <h2 id="attach-video-modal-title" class="modal-title text-base sm:text-lg mb-0">Attach Video</h2>
-                <button type="button" id="close-attach-video-modal" class="btn btn-ghost btn-icon btn-compact text-slate-400 hover:text-slate-700" aria-label="Close">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </div>
-
-            <!-- Segmented Tab Picker -->
-            <div class="segmented w-full mb-4" role="tablist" aria-label="Video attachment source">
-                <button id="tab-attach-url" type="button" role="tab" aria-selected="true" class="is-active flex-1">
-                    <i class="fas fa-link mr-1.5 text-xs" aria-hidden="true"></i>Web Video URL
-                </button>
-                <button id="tab-attach-file" type="button" role="tab" aria-selected="false" class="flex-1">
-                    <i class="fas fa-file-video mr-1.5 text-xs" aria-hidden="true"></i>Local File
-                </button>
-            </div>
-
-            <!-- Tab Panel 1: Web Video URL -->
-            <div id="panel-attach-url" role="tabpanel" class="space-y-3">
-                <div>
-                    <label for="video-url-input" class="field-label">Video URL</label>
-                    <input id="video-url-input" type="url" class="field text-sm" placeholder="https://example.com/match-video.mp4" spellcheck="false" autocomplete="off">
-                </div>
-                <p class="help-text text-xs text-slate-500">
-                    Direct link to an MP4 or WebM video (Dropbox, Google Drive direct, S3, or self-hosted web server). The link is saved with the match.
-                </p>
-                <div id="video-url-warning" class="banner banner-warning text-xs hidden">
-                    <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
-                    <span id="video-url-warning-text"></span>
-                </div>
-                <div class="modal-actions pt-2">
-                    <button type="button" id="cancel-attach-url-btn" class="btn btn-secondary">Cancel</button>
-                    <button type="button" id="submit-attach-url-btn" class="btn btn-primary">
-                        <i class="fas fa-check text-xs" aria-hidden="true"></i><span>Attach Video</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tab Panel 2: Local File -->
-            <div id="panel-attach-file" role="tabpanel" class="space-y-3 hidden">
-                <div class="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors">
-                    <i class="fas fa-cloud-upload-alt text-3xl text-slate-400 mb-2" aria-hidden="true"></i>
-                    <p class="font-semibold text-slate-700 text-sm mb-1">Choose a video file</p>
-                    <p class="help-text text-xs text-slate-500 mb-3">MP4, WebM, or MOV files on this device.</p>
-                    <label for="video-modal-file-input" class="btn btn-secondary btn-compact cursor-pointer inline-flex">
-                        <i class="fas fa-folder-open text-xs mr-1" aria-hidden="true"></i>Browse Files
-                    </label>
-                    <input type="file" id="video-modal-file-input" class="hidden" accept="video/*">
-                </div>
-                <p class="text-[11px] text-slate-500">
-                    Note: Local files are kept on your device and may need to be re-selected if you reload the browser.
-                </p>
-                <div class="modal-actions pt-2">
-                    <button type="button" id="cancel-attach-file-btn" class="btn btn-secondary">Cancel</button>
-                </div>
-            </div>
-
-            <!-- Current Video Status / Detach Action (if video loaded) -->
-            <div id="current-video-banner" class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 hidden">
-                <div class="truncate mr-2">
-                    <span class="font-bold text-slate-700">Attached:</span>
-                    <span id="current-video-source-text" class="text-slate-500 truncate"></span>
-                </div>
-                <button type="button" id="modal-align-video-btn" class="btn btn-secondary btn-compact mr-1.5">
-                        <i class="fas fa-clock text-xs mr-1" aria-hidden="true"></i>Align Timings
-                    </button>
-                    <button type="button" id="detach-video-btn" class="btn btn-ghost btn-compact text-red-600 hover:text-red-700 flex-shrink-0">
-                    <i class="fas fa-trash-alt text-xs mr-1" aria-hidden="true"></i>Remove
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal for aligning video to match events -->
     <div id="align-video-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="align-video-modal-title">
         <div class="modal-panel max-w-lg relative">

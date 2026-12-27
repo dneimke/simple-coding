@@ -535,10 +535,10 @@ async function captureVideoUrlAttachmentSnapshots(browser, baseUrl, results) {
         const urlPage = await urlCtx.newPage();
 
         await urlPage.goto(`${baseUrl}/timeline-video.html?game=sample-game&mock=sample`, { waitUntil: 'domcontentloaded' });
-        await urlPage.waitForSelector('#stage-attach-video-btn');
+        await urlPage.waitForSelector('[data-trigger-url]');
 
-        await urlPage.click('#stage-attach-video-btn');
-        await urlPage.waitForSelector('#attach-video-modal:not(.hidden)');
+        await urlPage.click('[data-trigger-url]');
+        await urlPage.waitForSelector('#video-url-bar:not(.hidden)');
         await urlPage.waitForSelector('#video-url-input');
 
         await urlPage.fill('#video-url-input', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4');
@@ -547,16 +547,16 @@ async function captureVideoUrlAttachmentSnapshots(browser, baseUrl, results) {
         const step1Path = proofPath(`video-url-step1-modal-${vp.name}.png`);
         await urlPage.screenshot({ path: step1Path, fullPage: shouldCaptureFullPage(vp) });
 
-        await urlPage.click('#submit-attach-url-btn');
-        await urlPage.waitForSelector('#attach-video-modal', { state: 'hidden' });
-        await urlPage.waitForSelector('#video-stage-empty-overlay', { state: 'hidden' });
+        await urlPage.click('#btn-load-url');
+        await urlPage.waitForSelector('#video-url-bar', { state: 'hidden' });
+        await urlPage.waitForSelector('#video-empty-overlay', { state: 'hidden' });
         await urlPage.waitForTimeout(500);
 
         const step2Path = proofPath(`video-url-step2-attached-${vp.name}.png`);
         await urlPage.screenshot({ path: step2Path, fullPage: shouldCaptureFullPage(vp) });
 
         await urlPage.goto(`${baseUrl}/timeline-video.html?game=sample-game`, { waitUntil: 'domcontentloaded' });
-        await urlPage.waitForSelector('#video-stage-empty-overlay', { state: 'hidden' });
+        await urlPage.waitForSelector('#video-empty-overlay', { state: 'hidden' });
         await urlPage.waitForTimeout(500);
 
         const step3Path = proofPath(`video-url-step3-reload-${vp.name}.png`);
