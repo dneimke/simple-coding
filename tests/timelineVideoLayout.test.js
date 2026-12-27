@@ -9,45 +9,34 @@ import { updateFabVisibility, updateReviewActiveStrip, buildReviewStripConfig } 
 describe('Match Review context-aware toolbar and layout', () => {
     beforeEach(() => {
         document.body.innerHTML = `
-            <div class="review-video-toolbar">
-                <button id="presentation-mode" type="button">Presentation</button>
-                <button id="label-sweep-btn" type="button">Sweep</button>
-                <div id="video-transport-controls" class="review-video-transport hidden">
-                    <button id="rewind-10s" type="button">-10s</button>
-                    <button id="rewind-5s" type="button">-5s</button>
-                    <button id="forward-5s" type="button">+5s</button>
-                    <button id="forward-10s" type="button">+10s</button>
-                    <div class="segmented" role="group" aria-label="Playback speed">
-                        <button id="speed-1x" type="button" class="is-active">1x</button>
-                        <button id="speed-15x" type="button">1.5x</button>
-                        <button id="speed-2x" type="button">2x</button>
-                    </div>
-                </div>
+            <div id="review-workflow-actions" class="review-workflow-actions hidden">
+                <button id="presentation-mode" type="button" class="hidden">Presentation</button>
+                <button id="label-sweep-btn" type="button" class="hidden">Sweep</button>
                 <div class="review-video-actions">
                     <button id="align-video-btn" type="button" class="hidden">Align Video</button>
                     <button id="add-event-fab" type="button" class="hidden">Add tag</button>
-                    <button id="attach-video-btn" type="button" class="hidden">Attach Video</button>
                 </div>
             </div>
+            <div id="video-transport-controls" class="media-transport-bar"></div>
             <video id="video-player"></video>
         `;
     });
 
-    test('keeps bottom transport bar visible while hiding duplicate attach button when no video is attached', () => {
+    test('hides workflow action bar and all contextual actions when no video is attached and counts are zero', () => {
         const video = document.getElementById('video-player');
         Object.defineProperty(video, 'readyState', { value: 0, configurable: true });
 
         updateFabVisibility();
 
         expect(document.getElementById('video-transport-controls').classList.contains('hidden')).toBe(false);
-        expect(document.getElementById('attach-video-btn').classList.contains('hidden')).toBe(true);
         expect(document.getElementById('align-video-btn').classList.contains('hidden')).toBe(true);
         expect(document.getElementById('add-event-fab').classList.contains('hidden')).toBe(true);
-        expect(document.getElementById('presentation-mode').classList.contains('hidden')).toBe(false);
-        expect(document.getElementById('label-sweep-btn').classList.contains('hidden')).toBe(false);
+        expect(document.getElementById('presentation-mode').classList.contains('hidden')).toBe(true);
+        expect(document.getElementById('label-sweep-btn').classList.contains('hidden')).toBe(true);
+        expect(document.getElementById('review-workflow-actions').classList.contains('hidden')).toBe(true);
     });
 
-    test('shows transport controls and attach button once a video source is attached', () => {
+    test('keeps bottom transport bar visible once a video source is attached', () => {
         const video = document.getElementById('video-player');
         video.setAttribute('src', 'https://example.com/match.mp4');
         Object.defineProperty(video, 'readyState', { value: 2, configurable: true });
@@ -55,25 +44,9 @@ describe('Match Review context-aware toolbar and layout', () => {
         updateFabVisibility();
 
         expect(document.getElementById('video-transport-controls').classList.contains('hidden')).toBe(false);
-        expect(document.getElementById('attach-video-btn').classList.contains('hidden')).toBe(false);
     });
 
-    test('re-hides attach button when video source is removed or empty while keeping bottom transport bar consistent', () => {
-        const video = document.getElementById('video-player');
-        video.setAttribute('src', 'https://example.com/match.mp4');
-        Object.defineProperty(video, 'readyState', { value: 2, configurable: true });
-        updateFabVisibility();
-        expect(document.getElementById('video-transport-controls').classList.contains('hidden')).toBe(false);
-
-        video.removeAttribute('src');
-        Object.defineProperty(video, 'readyState', { value: 0, configurable: true });
-        updateFabVisibility();
-
-        expect(document.getElementById('video-transport-controls').classList.contains('hidden')).toBe(false);
-        expect(document.getElementById('attach-video-btn').classList.contains('hidden')).toBe(true);
-    });
-
-    test('timeline-video.html places back link in heading, uses bottom transport bar with active detail strip, and unifies filter bar', () => {
+    test('timeline-video.html places back link in heading, moves workflow actions above media card slot, and unifies filter bar', () => {
         const htmlPath = path.resolve(process.cwd(), 'src/timeline-video.html');
         const html = fs.readFileSync(htmlPath, 'utf8');
         const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -84,19 +57,23 @@ describe('Match Review context-aware toolbar and layout', () => {
         expect(heading.contains(exitBtn)).toBe(true);
         expect(exitBtn.compareDocumentPosition(titleEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        const transport = doc.getElementById('video-transport-controls');
-        expect(transport).not.toBeNull();
-        expect(transport.classList.contains('media-transport-bar')).toBe(true);
-        expect(transport.contains(doc.getElementById('review-replay-btn'))).toBe(true);
-        expect(transport.contains(doc.getElementById('rewind-10s'))).toBe(true);
-        expect(transport.contains(doc.getElementById('speed-1x'))).toBe(true);
+        const workflowBar = doc.getElementById('review-workflow-actions');
+        const mediaSlot = doc.getElementById('review-media-card-slot');
+        expect(workflowBar).not.toBeNull();
+        expect(mediaSlot).not.toBeNull();
+        expect(workflowBar.compareDocumentPosition(mediaSlot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(workflowBar.contains(doc.getElementById('presentation-mode'))).toBe(true);
+        expect(workflowBar.contains(doc.getElementById('label-sweep-btn'))).toBe(true);
+        expect(workflowBar.contains(doc.getElementById('align-video-btn'))).toBe(true);
+        expect(workflowBar.contains(doc.getElementById('add-event-fab'))).toBe(true);
+        expect(doc.getElementById('attach-video-btn')).toBeNull();
+        expect(doc.getElementById('attach-video-modal')).toBeNull();
         expect(doc.getElementById('review-active-strip')).not.toBeNull();
 
         const filterBar = doc.querySelector('#timeline-filters .review-filter-bar');
         expect(filterBar).not.toBeNull();
         expect(filterBar.contains(doc.getElementById('show-all-events'))).toBe(true);
         expect(filterBar.contains(doc.getElementById('filter-dropdown-button'))).toBe(true);
-        expect(doc.getElementById('review-active-strip')).not.toBeNull();
     });
 
     test('updateReviewActiveStrip hides strip when no game is loaded', () => {

@@ -51,11 +51,33 @@ export function validateVideoUrl(url) {
 }
 
 /**
+ * Computes contextual visibility for the Match Review workflow action bar.
+ * Keeps active mode exit controls visible until the user exits.
+ * @param {{ favoriteCount?: number, unlabelledCount?: number, presentationActive?: boolean, sweepActive?: boolean, canAlign?: boolean, isTaggingMode?: boolean }} params
+ * @returns {{ showPresentation: boolean, showSweep: boolean, showAlign: boolean, showAddTag: boolean, showBar: boolean }}
+ */
+export function computeReviewActionVisibility({
+    favoriteCount = 0,
+    unlabelledCount = 0,
+    presentationActive = false,
+    sweepActive = false,
+    canAlign = false,
+    isTaggingMode = false
+} = {}) {
+    const showPresentation = Boolean(presentationActive || favoriteCount > 0);
+    const showSweep = Boolean(sweepActive || unlabelledCount > 0);
+    const showAlign = Boolean(canAlign);
+    const showAddTag = Boolean(canAlign && !isTaggingMode);
+    const showBar = showPresentation || showSweep || showAlign || showAddTag;
+    return { showPresentation, showSweep, showAlign, showAddTag, showBar };
+}
+
+/**
  * Updates empty and error overlays on the video player stage based on loaded source.
  */
 export function updateVideoStageOverlays() {
     const video = document.getElementById('video-player');
-    const emptyOverlay = document.getElementById('video-stage-empty-overlay');
+    const emptyOverlay = document.getElementById('video-empty-overlay') || document.getElementById('video-stage-empty-overlay');
     const errorOverlay = document.getElementById('video-error-overlay');
     const hasSource = Boolean(video && (video.currentSrc || video.src || video.querySelector('source')));
 

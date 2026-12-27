@@ -77,12 +77,12 @@ export function createVideoTransportBar(videoEl, options = {}) {
 
 /**
  * Creates a standardized dark media player card with source bar, empty overlay, and transport bar.
- * @param {{ storage?: Storage, storageKey?: string, initialUrl?: string, emptyDescription?: string, getActiveEntry?: () => object|null, onReplay?: () => void }} [options]
- * @returns {HTMLDivElement & { videoEl: HTMLVideoElement, seekTo: (seconds: number) => void }}
+ * @param {{ cardId?: string, videoId?: string, stageClassName?: string, storage?: Storage, storageKey?: string, initialUrl?: string, emptyDescription?: string, showTenSecondSteps?: boolean, stageOverlays?: HTMLElement[], getActiveEntry?: () => object|null, onReplay?: () => void, onUrlSubmit?: (url: string, validation: object) => void, onFileSelect?: (file: File) => void, onClear?: () => void }} [options]
+ * @returns {HTMLDivElement & { videoEl: HTMLVideoElement, transportBar: HTMLDivElement, seekTo: (seconds: number) => void, setVideoUrl: (rawUrl: string, opts?: { silent?: boolean, autoPlay?: boolean }) => boolean, clearVideo: (opts?: { silent?: boolean }) => void, toggleUrlBar: (forceState?: boolean) => void }}
  */
 export function createMediaPlayerCard(options = {}) {
     const card = document.createElement('div');
-    card.id = 'sequence-video-card';
+    card.id = options.cardId || 'sequence-video-card';
     card.className = 'media-card';
 
     const fileInput = document.createElement('input');
@@ -125,12 +125,15 @@ export function createMediaPlayerCard(options = {}) {
     `;
 
     const stage = document.createElement('div');
-    stage.className = 'media-card-stage';
+    stage.className = options.stageClassName ? `media-card-stage ${options.stageClassName}` : 'media-card-stage';
 
     const videoEl = document.createElement('video');
+    if (options.videoId) videoEl.id = options.videoId;
     videoEl.className = 'w-full h-full object-contain';
     videoEl.controls = true;
+    videoEl.preload = 'metadata';
     videoEl.playsInline = true;
+    videoEl.setAttribute('aria-label', 'Video player');
 
     const emptyOverlay = document.createElement('div');
     emptyOverlay.id = 'video-empty-overlay';
@@ -154,6 +157,7 @@ export function createMediaPlayerCard(options = {}) {
         options.emptyDescription || 'Attach a web video URL or choose an MP4 recording to review sequences against footage.';
 
     const transportBar = createVideoTransportBar(videoEl, {
+        showTenSecondSteps: Boolean(options.showTenSecondSteps),
         onReplay: () => {
             if (options.onReplay) {
                 options.onReplay();
@@ -168,6 +172,11 @@ export function createMediaPlayerCard(options = {}) {
     });
 
     stage.append(videoEl, emptyOverlay);
+    if (Array.isArray(options.stageOverlays)) {
+        options.stageOverlays.forEach((overlayEl) => {
+            if (overlayEl) stage.append(overlayEl);
+        });
+    }
     card.append(header, urlBar, fileInput, stage, transportBar);
 
     const urlInput = urlBar.querySelector('#video-url-input');
@@ -190,7 +199,7 @@ export function createMediaPlayerCard(options = {}) {
         }
     };
 
-    const setVideoUrl = (rawUrl) => {
+    const setVideoUrl = (rawUrl, urlOpts = {}) => {
         const validation = validateVideoUrl(rawUrl);
         if (!validation.valid) {
             if (urlError) {
@@ -217,11 +226,17 @@ export function createMediaPlayerCard(options = {}) {
         if (options.storage && options.storageKey) {
             try { options.storage.setItem(options.storageKey, clean); } catch {}
         }
-        safePlay(videoEl);
+        if (!urlOpts.silent && typeof options.onUrlSubmit === 'function') {
+            options.onUrlSubmit(clean, validation);
+        }
+        if (urlOpts.autoPlay !== false) {
+            safePlay(videoEl);
+        }
         return true;
     };
 
-    const clearVideo = () => {
+    const clearVideo = (clearOpts = {}) => {
+        while (videoEl.firstChild) videoEl.removeChild(videoEl.firstChild);
         videoEl.removeAttribute('src');
         videoEl.load();
         const nameEl = header.querySelector('#video-filename');
@@ -235,11 +250,14 @@ export function createMediaPlayerCard(options = {}) {
         if (options.storage && options.storageKey) {
             try { options.storage.removeItem(options.storageKey); } catch {}
         }
+        if (!clearOpts.silent && typeof options.onClear === 'function') {
+            options.onClear();
+        }
     };
 
     header.querySelector('#btn-attach-file').addEventListener('click', () => fileInput.click());
     header.querySelector('#btn-toggle-url').addEventListener('click', () => toggleUrlBar());
-    header.querySelector('#btn-clear-video').addEventListener('click', clearVideo);
+    header.querySelector('#btn-clear-video').addEventListener('click', () => clearVideo());
     emptyOverlay.querySelector('[data-trigger-url]').addEventListener('click', () => toggleUrlBar(true));
     emptyOverlay.querySelector('[data-trigger-file]').addEventListener('click', () => fileInput.click());
 
@@ -258,6 +276,15 @@ export function createMediaPlayerCard(options = {}) {
     fileInput.addEventListener('change', () => {
         const file = fileInput.files && fileInput.files[0];
         if (!file) return;
+        if (file.type && !file.type.startsWith('video/')) {
+            if (urlError) {
+                urlError.textContent = 'Please select a valid video file.';
+                urlError.classList.remove('hidden');
+                urlBar.classList.remove('hidden');
+            }
+            return;
+        }
+        while (videoEl.firstChild) videoEl.removeChild(videoEl.firstChild);
         videoEl.src = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
         const nameEl = header.querySelector('#video-filename');
         if (nameEl) {
@@ -267,15 +294,22 @@ export function createMediaPlayerCard(options = {}) {
         }
         updateLoadedState(true);
         toggleUrlBar(false);
+        if (typeof options.onFileSelect === 'function') {
+            options.onFileSelect(file);
+        }
         safePlay(videoEl);
     });
 
     const initialUrl = options.initialUrl || (options.storage && options.storageKey ? options.storage.getItem(options.storageKey) : null);
     if (initialUrl) {
-        setVideoUrl(initialUrl);
+        setVideoUrl(initialUrl, { silent: true });
     }
 
     card.videoEl = videoEl;
+    card.transportBar = transportBar;
+    card.setVideoUrl = setVideoUrl;
+    card.clearVideo = clearVideo;
+    card.toggleUrlBar = toggleUrlBar;
     card.seekTo = (seconds) => {
         videoEl.currentTime = Math.max(0, seconds);
         safePlay(videoEl);

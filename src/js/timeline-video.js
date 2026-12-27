@@ -12,6 +12,7 @@ import { calculateVideoOffset, shiftEventTimings } from '../utils/gameUtils.js';
 import { appendZoneSuffix, stripTrailingZoneDigit, zoneForTeam } from '../utils/zoneUtils.js';
 import { setupMobileMenu } from '../utils/domUtils.js';
 import { PresentationController } from './presentationController.js';
+import { createMediaPlayerCard } from '../components/ui/mediaPlayerCard.js';
 import { openMatchReport } from '../utils/matchReportGenerator.js';
 import { cloudSyncService } from '../services/cloudSyncService.js';
 import { initTelemetry, trackUsage } from '../services/telemetryService.js';
@@ -34,6 +35,7 @@ import {
 
 import {
     validateVideoUrl,
+    computeReviewActionVisibility,
     updateVideoStageOverlays,
     updateCurrentVideoBanner,
     switchAttachVideoTab,
@@ -249,6 +251,7 @@ let filterViewMode = 'all'; // 'all' | 'favorites' | 'unlabelled'
 let activePlaylistId = FAVORITES_PLAYLIST_ID;
 let presentationModeActive = false;
 const presentationController = new PresentationController();
+let reviewMediaCard = null;
 
 let sweepModeActive = false;
 let currentSweepIndex = 0;
@@ -1670,6 +1673,7 @@ function togglePresentationMode() {
     presentationModeActive = ctrl.isActive;
     favoriteEvents = ctrl.favoriteEvents;
     currentPlaylistIndex = ctrl.currentIndex;
+    updateFabVisibility();
 }
 
 function navigatePlaylist(direction) {
@@ -2244,10 +2248,13 @@ function attachVideoUrl(url, options = { saveToStorage: true }) {
         return { success: false, error: validation.error };
     }
     const cleanUrl = url.trim();
-    const video = document.getElementById('video-player');
-    if (!video) return { success: false, error: 'Video element not found' };
-
-    setVideoElementSource(video, cleanUrl);
+    if (reviewMediaCard) {
+        reviewMediaCard.setVideoUrl(cleanUrl, { silent: true, autoPlay: options?.saveToStorage !== false });
+    } else {
+        const video = document.getElementById('video-player');
+        if (!video) return { success: false, error: 'Video element not found' };
+        setVideoElementSource(video, cleanUrl);
+    }
 
     let game = getCurrentGame() || createNewVideoGame();
 
@@ -2264,14 +2271,7 @@ function attachVideoUrl(url, options = { saveToStorage: true }) {
     return { success: true, url: cleanUrl };
 }
 
-function detachVideo() {
-    const video = document.getElementById('video-player');
-    if (video) {
-        while (video.firstChild) video.removeChild(video.firstChild);
-        video.removeAttribute('src');
-        video.load();
-    }
-
+function clearPersistedVideoUrl() {
     let game = getCurrentGame();
     if (game) {
         delete game.videoUrl;
@@ -2291,7 +2291,21 @@ function detachVideo() {
             scheduleTimelineCloudSync(game.id);
         }
     }
+}
 
+function detachVideo() {
+    if (reviewMediaCard) {
+        reviewMediaCard.clearVideo({ silent: true });
+    } else {
+        const video = document.getElementById('video-player');
+        if (video) {
+            while (video.firstChild) video.removeChild(video.firstChild);
+            video.removeAttribute('src');
+            video.load();
+        }
+    }
+
+    clearPersistedVideoUrl();
     updateVideoStageOverlays();
     updateCurrentVideoBanner();
     updateFabVisibility();
@@ -2496,6 +2510,7 @@ function updateFilterToggleUI() {
     });
 
     updateSweepButtonUI(unlabelledCount);
+    updateFabVisibility();
 }
 
 function updateFavoritesToggleUI() {
@@ -3319,20 +3334,35 @@ function isVideoSourceLoaded(video) {
 }
 
 function updateFabVisibility() {
+    const workflowBar = document.getElementById('review-workflow-actions');
+    const presentationBtn = document.getElementById('presentation-mode');
+    const sweepBtn = document.getElementById('label-sweep-btn');
     const fab = document.getElementById('add-event-fab');
     const alignBtn = document.getElementById('align-video-btn');
-    const attachBtn = document.getElementById('attach-video-btn');
     const transportControls = document.getElementById('video-transport-controls');
     const video = document.getElementById('video-player');
     const hasActiveGame = Boolean(currentGameId);
-    const hasSource = hasVideoSource(video);
     const videoReady = isVideoSourceLoaded(video);
     const canAlign = videoReady && hasActiveGame;
 
+    const game = getCurrentGame() || { events: timelineEvents, metadata: {} };
+    const favoriteCount = resolveActivePresentationTarget(game).events.length;
+    const unlabelledCount = getUnlabelledEventsCount();
+    const { showPresentation, showSweep, showAlign, showAddTag, showBar } = computeReviewActionVisibility({
+        favoriteCount,
+        unlabelledCount,
+        presentationActive: presentationModeActive,
+        sweepActive: sweepModeActive,
+        canAlign,
+        isTaggingMode
+    });
+
     transportControls?.classList.toggle('hidden', presentationModeActive);
-    attachBtn?.classList.toggle('hidden', !hasSource);
-    fab?.classList.toggle('hidden', !(canAlign && !isTaggingMode));
-    alignBtn?.classList.toggle('hidden', !canAlign);
+    presentationBtn?.classList.toggle('hidden', !showPresentation);
+    sweepBtn?.classList.toggle('hidden', !showSweep);
+    alignBtn?.classList.toggle('hidden', !showAlign);
+    fab?.classList.toggle('hidden', !showAddTag);
+    workflowBar?.classList.toggle('hidden', !showBar);
     updateReviewActiveStrip();
 }
 
@@ -3540,23 +3570,74 @@ function initMatchTitleEditor() {
     }
 }
 
+function hideReviewOverlay(el) {
+    if (el) el.classList.add('hidden');
+}
+
+function handleReviewUrlAttached(cleanUrl, validation, errorOverlay) {
+    if (validation?.warning) showNotification(validation.warning, 'info');
+    persistAttachedVideoUrl(getCurrentGame() || createNewVideoGame(), cleanUrl);
+    hideReviewOverlay(errorOverlay);
+    updateVideoStageOverlays();
+    updateFabVisibility();
+    showNotification('Video URL attached and saved to match', 'success');
+}
+
+function mountReviewMediaCard() {
+    const slot = document.getElementById('review-media-card-slot');
+    if (!slot || reviewMediaCard) return;
+
+    const errorOverlay = document.getElementById('video-error-overlay');
+    const presentationOverlay = document.getElementById('presentation-overlay');
+
+    reviewMediaCard = createMediaPlayerCard({
+        cardId: 'review-media-card',
+        videoId: 'video-player',
+        stageClassName: 'review-video-stage',
+        showTenSecondSteps: true,
+        emptyDescription: 'Attach a web video URL or choose an MP4 recording to code and review events against footage.',
+        stageOverlays: [errorOverlay, presentationOverlay].filter(Boolean),
+        onReplay: () => {
+            const activeEv = getActiveReviewEvent();
+            if (activeEv) {
+                jumpToEventTime(activeEv);
+            }
+        },
+        onUrlSubmit: (cleanUrl, validation) => handleReviewUrlAttached(cleanUrl, validation, errorOverlay),
+        onFileSelect: (file) => {
+            if (errorOverlay) errorOverlay.classList.add('hidden');
+            syncGameWithSelectedVideo(file.name);
+            updateVideoStageOverlays();
+            updateFabVisibility();
+            showNotification('Video file loaded', 'success');
+        },
+        onClear: () => {
+            if (errorOverlay) errorOverlay.classList.add('hidden');
+            clearPersistedVideoUrl();
+            updateVideoStageOverlays();
+            updateFabVisibility();
+            showNotification('Video removed from match', 'info');
+        }
+    });
+
+    if (reviewMediaCard.transportBar) {
+        reviewMediaCard.transportBar.id = 'video-transport-controls';
+    }
+    slot.appendChild(reviewMediaCard);
+}
+
 function initAttachModalButtons() {
     const bindClick = (id, handler) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', handler);
     };
 
-    bindClick('attach-video-btn', () => openAttachVideoModal('url'));
-    bindClick('open-attach-video-direct-btn', () => openAttachVideoModal('url'));
-    bindClick('stage-attach-video-btn', () => openAttachVideoModal('url'));
-    bindClick('stage-upload-file-btn', () => openAttachVideoModal('file'));
-    bindClick('close-attach-video-modal', closeAttachVideoModal);
-    bindClick('cancel-attach-url-btn', closeAttachVideoModal);
-    bindClick('cancel-attach-file-btn', closeAttachVideoModal);
-    bindClick('tab-attach-url', () => switchAttachVideoTab('url'));
-    bindClick('tab-attach-file', () => switchAttachVideoTab('file'));
-    bindClick('detach-video-btn', detachVideo);
-    bindClick('change-video-url-btn', () => openAttachVideoModal('url'));
+    bindClick('open-attach-video-direct-btn', () => reviewMediaCard?.toggleUrlBar(true));
+    bindClick('change-video-url-btn', () => {
+        const errOverlay = document.getElementById('video-error-overlay');
+        if (errOverlay) errOverlay.classList.add('hidden');
+        reviewMediaCard?.toggleUrlBar(true);
+    });
 
     const retryBtn = document.getElementById('retry-video-url-btn');
     if (retryBtn) {
@@ -3754,6 +3835,8 @@ function initVideoPlayerControls() {
 
 domReady(() => {
     console.log('DOM fully loaded and parsed');
+
+    mountReviewMediaCard();
 
     const video = document.getElementById('video-player');
     if (video) {

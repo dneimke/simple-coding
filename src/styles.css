@@ -2078,12 +2078,17 @@ code {
     gap: var(--space-3);
 }
 
+.review-workflow-actions,
 .review-video-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+}
+
+.review-workflow-actions.hidden {
+    display: none;
 }
 
 .review-video-transport {
@@ -2579,7 +2584,8 @@ code {
     display: none;
 }
 
-.review-layout.timeline-collapsed {
+.review-layout.timeline-collapsed,
+.review-layout:has(#timeline-container.hidden) {
     grid-template-columns: minmax(0, 1fr);
 }
 
@@ -2587,7 +2593,8 @@ code {
     display: none !important;
 }
 
-.review-layout.timeline-collapsed .review-video {
+.review-layout.timeline-collapsed .review-video,
+.review-layout:has(#timeline-container.hidden) .review-video {
     flex: 1 1 100% !important;
     max-width: 100% !important;
     width: 100% !important;
@@ -3243,6 +3250,7 @@ code {
 /* ===== Shared Media Card, Active Clip Panel & List Row Primitives ===== */
 
 .media-card {
+    width: 100%;
     background-color: #020617;
     border: 1px solid #1e293b;
     border-radius: var(--radius-xl);
