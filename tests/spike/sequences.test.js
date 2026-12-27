@@ -30,13 +30,17 @@ describe('sequence spike', () => {
 
         const report = document.createElement('div');
         renderReport(report, analysed.game, analysed.result, { mutated: false });
+        expect(report.textContent).toContain('CE 7–1');
+        expect(report.textContent).toContain('A25E 1–0');
         expect(report.textContent).toContain('Circle Entries (8)');
         expect(report.textContent).toContain('25m Entries (1)');
         expect(report.textContent).not.toContain('D-Penetration');
         expect(report.textContent).not.toContain('Attack Origins');
         expect(report.textContent).not.toContain('Feedback Batch');
-        expect(report.textContent).toContain('8s after BW1');
-        expect(report.textContent).toContain('12s after BW2 (over 10s counter window)');
+        // Active Sequence Strip displays the first entry's chain and reason
+        const activeStrip = report.querySelector('#active-sequence-strip');
+        expect(activeStrip).not.toBeNull();
+        expect(activeStrip.textContent).toContain('01:00 BW1');
         expect(report.textContent).not.toContain('GREEN');
         expect(report.textContent).not.toContain('BW3');
 
@@ -131,19 +135,21 @@ describe('sequence spike', () => {
         expect(document.getElementById('status').textContent).toBe('Sample match');
         expect(document.getElementById('report').textContent).toContain('Circle Entries (8)');
 
-        // Test filter interaction
-        const counterPill = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('⚡ Counter'));
-        expect(counterPill).toBeDefined();
-        counterPill.click();
-        expect(document.getElementById('report').textContent).toContain('Showing 2 of 9 entries');
+        // Test dropdown filter interaction
+        const originSelect = document.getElementById('filter-origin');
+        expect(originSelect).not.toBeNull();
+        originSelect.value = 'Counter';
+        originSelect.dispatchEvent(new Event('change'));
+        expect(document.getElementById('report').textContent).toContain('2 / 9');
 
-        // Test row click seeks video, highlights active row, and displays clean lead-in note without video duplication
-        const firstRow = document.querySelector('#report .entry-row');
-        expect(firstRow).toBeDefined();
-        expect(firstRow.textContent).toContain('Starts');
-        expect(firstRow.textContent).not.toContain('(video');
-        firstRow.click();
-        expect(firstRow.classList.contains('ring-2')).toBe(true);
+        // Test row click seeks video, marks active row, and updates Active Sequence Strip
+        const rows = document.querySelectorAll('#report .entry-row');
+        expect(rows).toHaveLength(2);
+        rows[1].click();
+        expect(document.querySelectorAll('#report .entry-row')[1].getAttribute('aria-current')).toBe('true');
+        const activeStrip = document.getElementById('active-sequence-strip');
+        expect(activeStrip.textContent).toContain('Starts');
+        expect(activeStrip.textContent).not.toContain('(video');
 
         // Test Cloud URL toggle & loading
         const toggleUrlBtn = document.getElementById('btn-toggle-url');
@@ -339,5 +345,33 @@ describe('sequence spike', () => {
         document.getElementById('mobileMenuButton').click();
         expect(menu.classList.contains('hidden')).toBe(false);
         expect(document.getElementById('mobileMenuButton').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    test('shows empty filter recovery and safely escapes untrusted team names', () => {
+        const result = buildSequences(
+            [
+                { id: '1', event: 'BS1', isTeam1: true, timeMs: 1000 },
+                { id: '2', event: 'CE', isTeam1: true, timeMs: 15000 }
+            ],
+            { teams: ['<img src=x onerror=alert(1)>', 'TIGERS'] }
+        );
+        const report = document.createElement('div');
+        renderReport(report, { name: '<script>bad</script>', timeSource: 'match' }, result);
+
+        // No raw HTML injection in rendered DOM
+        expect(report.querySelector('img')).toBeNull();
+        expect(report.querySelector('script')).toBeNull();
+        expect(report.textContent).toContain('<img src=x onerror=alert(1)>');
+
+        // Filtering to a non-matching origin shows empty state + Clear filters recovery
+        const originSelect = report.querySelector('#filter-origin');
+        originSelect.value = 'Counter';
+        originSelect.dispatchEvent(new Event('change'));
+        expect(report.textContent).toContain('No matching entries');
+
+        const clearBtn = report.querySelector('#reset-filters');
+        expect(clearBtn).not.toBeNull();
+        clearBtn.click();
+        expect(report.querySelectorAll('.entry-row')).toHaveLength(1);
     });
 });

@@ -170,6 +170,13 @@ describe('sequence export controls', () => {
         return { game, result };
     }
 
+    function selectFilter(id, value) {
+        const select = document.getElementById(id);
+        expect(select).not.toBeNull();
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+    }
+
     function clickControl(text) {
         const button = [...document.querySelectorAll('button')].find((node) => node.textContent.includes(text));
         expect(button).toBeDefined();
@@ -207,26 +214,26 @@ describe('sequence export controls', () => {
         expect(report.textContent).toContain('Export shown (3)');
         expect(document.getElementById('clear-sequence-selection').classList.contains('hidden')).toBe(true);
 
-        clickControl('FIRE');
-        clickControl('Circle Entries (CE)');
-        clickControl('⚡ Counter');
+        selectFilter('filter-team', 'FIRE');
+        selectFilter('filter-entry', 'CE');
+        selectFilter('filter-origin', 'Counter');
         expect(report.textContent).toContain('Export shown (1)');
 
         document.getElementById('export-sequences-btn').click();
         expect(downloads).toEqual(['fire-vs-tigers-fire-circle-entries-counter-cutlist.json']);
         expect(document.getElementById('sequence-export-status').textContent).toBe('Exported 1 clip');
 
-        clickControl('Clear filters');
+        document.getElementById('header-reset-filters').click();
         const toggles = () => [...document.querySelectorAll('.sequence-export-toggle')];
         const rows = () => [...document.querySelectorAll('.entry-row')];
-        expect(rows()[0].className).toContain('ring-2');
+        expect(rows()[0].getAttribute('aria-current')).toBe('true');
         toggles()[1].click();
-        expect(rows()[1].className).not.toContain('ring-2');
-        expect(rows()[0].className).toContain('ring-2');
+        expect(rows()[1].getAttribute('aria-current')).toBeNull();
+        expect(rows()[0].getAttribute('aria-current')).toBe('true');
         toggles()[0].click();
         expect(document.getElementById('export-sequences-btn').textContent).toContain('Export selected (2)');
 
-        clickControl('TIGERS');
+        selectFilter('filter-team', 'TIGERS');
         expect(document.getElementById('export-sequences-btn').textContent).toContain('Export selected (2)');
         document.getElementById('export-sequences-btn').click();
         expect(downloads[1]).toBe('fire-vs-tigers-selected-sequences-cutlist.json');
@@ -245,7 +252,8 @@ describe('sequence export controls', () => {
         const bar = document.getElementById('sequence-export-bar');
         expect(bar.querySelector('#export-sequences-btn').textContent).toContain('Export shown (3)');
         expect(document.getElementById('report').querySelector('#export-sequences-btn')).toBeNull();
-        expect(document.getElementById('report').textContent).toContain('Showing 3 of 3 entries');
+        expect(document.getElementById('report').textContent).toContain('Sequences');
+        expect(document.getElementById('report').textContent).toContain('3');
     });
 
     test('hides export when the filter matches nothing and when the match has no entries', () => {
@@ -254,9 +262,9 @@ describe('sequence export controls', () => {
         document.body.append(report);
         renderReport(report, game, result);
 
-        clickControl('FIRE');
-        clickControl('Circle Entries (CE)');
-        clickControl('🛡️ Build-Up');
+        selectFilter('filter-team', 'FIRE');
+        selectFilter('filter-entry', 'CE');
+        selectFilter('filter-origin', 'Build-Up');
         expect(report.textContent).toContain('No matching entries');
         expect(document.getElementById('export-sequences-btn')).toBeNull();
 
