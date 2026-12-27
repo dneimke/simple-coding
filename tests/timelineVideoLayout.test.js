@@ -127,5 +127,6 @@ describe('Match Review context-aware toolbar and layout', () => {
         expect(config.metaText).toContain('Lead 10s / Lag 5s');
         expect(config.detailText).toContain('Goal');
         expect(config.actions.map((a) => a.label)).toEqual(['Replay', 'Bookmark', 'Edit']);
+        expect(() => config.actions[2].onClick()).not.toThrow();
     });
 });

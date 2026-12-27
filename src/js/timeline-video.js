@@ -116,7 +116,18 @@ function getActiveReviewEvent() {
     return visible.find((e, idx) => (e.id || `event-${idx}`) === activeReviewEventId || e.id === activeReviewEventId) || visible[0];
 }
 
-function buildReviewStripActions(ev, isSaved) {
+function toggleReviewEventEditor(key) {
+    activeEditingEventId = activeEditingEventId === key ? null : key;
+    renderTimelineEvents();
+    if (!activeEditingEventId) return;
+    const card = resolveTimelineCardById(document.getElementById('timeline-events') || document, activeEditingEventId);
+    if (!card) return;
+    scrollCardIntoViewIfNeeded(card, true);
+    card.querySelector('.event-note-input')?.focus();
+}
+
+function buildReviewStripActions(ev, isSaved, eventKey) {
+    const key = eventKey || ev.id;
     return [
         {
             id: 'review-strip-replay-btn',
@@ -135,18 +146,15 @@ function buildReviewStripActions(ev, isSaved) {
         },
         {
             id: 'review-strip-edit-btn',
-            label: activeEditingEventId === ev.id ? 'Done' : 'Edit',
+            label: activeEditingEventId && activeEditingEventId === key ? 'Done' : 'Edit',
             iconClass: 'fas fa-pen',
             title: 'Edit labels, note, or timing',
-            onClick: () => {
-                activeEditingEventId = activeEditingEventId === ev.id ? null : ev.id;
-                renderTimelineEvents();
-            }
+            onClick: () => toggleReviewEventEditor(key)
         }
     ];
 }
 
-function buildReviewStripConfig(ev) {
+function buildReviewStripConfig(ev, eventKey) {
     const game = getCurrentGame() || { events: timelineEvents, metadata: {} };
     const isSaved = isEventInAnyPlaylist(game, ev);
     const defaults = getDefaultClipTimings(ev.event);
@@ -163,7 +171,7 @@ function buildReviewStripConfig(ev) {
         metaText: `${formatTime(ev.timeMs)} · Lead ${lead}s / Lag ${lag}s`,
         secondaryText: noteText && !detailText ? noteText : undefined,
         detailText: detailText || undefined,
-        actions: buildReviewStripActions(ev, isSaved)
+        actions: buildReviewStripActions(ev, isSaved, eventKey)
     };
 }
 
@@ -176,7 +184,8 @@ function updateReviewActiveStrip() {
     if (shouldHide) return;
 
     const ev = getActiveReviewEvent();
-    renderClipDetailPanel(strip, ev ? buildReviewStripConfig(ev) : null);
+    const key = ev ? (ev.id || activeReviewEventId || 'event-0') : null;
+    renderClipDetailPanel(strip, ev ? buildReviewStripConfig(ev, key) : null);
 }
 
 function attachEventLabel(event, label) {
@@ -2986,7 +2995,7 @@ function createTimelineEventCard(event, index) {
 
     eventElement.append(seekButton, saveWrapper, moreWrapper);
 
-    if (activeEditingEventId === event.id) {
+    if (activeEditingEventId && (activeEditingEventId === eventElementId || activeEditingEventId === event.id)) {
         eventElement.classList.add('has-editor');
         eventElement.appendChild(createTimelineEventEditor(event, note));
     }
