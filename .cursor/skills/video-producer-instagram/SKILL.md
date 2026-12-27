@@ -21,7 +21,7 @@ Do **not** create parallel capture or FFmpeg scripts. Use the repo's declarative
    node scripts/video/build-journey.mjs scripts/video/journeys/<id>.json --out output/clips/YYYY-MM-DD-feature-reel.mp4
    ```
    - Raw intermediates (`raw-capture.webm`, `voiceover.mp3`, `telemetry.json`, `durations.json`, `frames/`, `final.mp4`) stay in gitignored `artifacts/video/<id>/`.
-   - Final deliverable goes to gitignored `output/clips/YYYY-MM-DD-feature-reel.mp4`.
+   - Final deliverables go to gitignored `output/clips/YYYY-MM-DD-feature-reel.mp4` and its companion Instagram caption `output/clips/YYYY-MM-DD-feature-reel.txt`.
 
 ## 9:16 Instagram Reel Safe-Zone & Branding Rules
 
@@ -32,6 +32,14 @@ Follow [context/brand.md](../../../context/brand.md) for all visual and copy sta
 - **Mobile Viewport Framing (`zoom: 1.0`)**: Portrait captures (`390×844` @ `2x`) render at `1.0x` inside the `508×1100` bezel (`JourneyVideo.tsx` enforces `scale = 1` for `portrait`) so 100% of the mobile UI, modal edges, and outer buttons fit without horizontal clipping.
 - **Brisk Pacing (`25–35s` target, max `60s`)**: Keep spoken narration to `10–15` words (`~3–4.5s`) per beat in helpful instructor style, with `~0.4–0.6s` post-tap settle (`postHoldMs: 450–600`) and a `2.5s` (`75`-frame) dynamic outro (zooms/blurs the final phone bezel, fades out the bottom caption bar, and overlays `SIMPLE CODING`, payoff, CTA, and `matchlib.com` pulled from `context/brand.md`).
 - **Tap Highlights & Exact Labels**: Tap highlights auto-fade `0.55s` after `clickCompleteSec` (unless `keepHighlightAfterClick: true`) so rings never linger over state-changed buttons, and narration/captions must match exact live button labels (e.g., `Start Clock`).
+
+## Instagram Caption Output
+
+Whenever a reel is produced, write a ready-to-paste caption to `output/clips/YYYY-MM-DD-feature-reel.txt` (gitignored) following [context/brand.md](../../../context/brand.md) voice and terminology rules:
+- **Hook:** 1 short, conversational line explaining the sideline/coaching benefit.
+- **Steps:** Numbered summary (`1️⃣`–`5️⃣`) of the demonstrated workflow using exact in-app button/view labels (zero developer jargon).
+- **Payoff & CTA:** 1-line payoff + `Try it free at matchlib.com (link in bio).`
+- **Hashtags:** Core tags (`#FieldHockey #HockeyCoaching #VideoAnalysis #SportsAnalytics #PerformanceAnalysis #SimpleCoding #Sportscode`) plus 2–3 feature-specific tags.
 
 ## Subagent Workflow (Video Producer)
 
@@ -46,4 +54,5 @@ When delegating to a **Video Producer** subagent (`invoke_subagent` with `TypeNa
    - [ ] Tap highlight rings and callout pills align with the tapped UI controls.
    - [ ] Branded intro pill (`frame-0-hook.png`) and outro/payoff (`frame-*-outro.png`) render cleanly.
    - [ ] Final MP4 exists in `output/clips/` and intermediates remain only in `artifacts/video/<id>/`.
-6. Report back with the final `output/clips/*.mp4` path, duration, and the completed verification checklist.
+6. **Generate Instagram Caption**: Write the ready-to-paste description and hashtags to `output/clips/YYYY-MM-DD-feature-reel.txt`.
+7. Report back with the final `output/clips/*.mp4` path, `output/clips/*.txt` path (including the caption text), duration, and the completed verification checklist.
