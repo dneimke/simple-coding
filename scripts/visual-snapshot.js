@@ -957,10 +957,12 @@ async function captureSequenceSpikeSnapshots(browser, baseUrl, results) {
             bytes: fs.statSync(shownPath).size
         });
 
+        await page.click('#toggle-select-mode');
+        await page.waitForSelector('.sequence-export-toggle');
         await page.click('.sequence-export-toggle');
         await page.waitForFunction(() => {
             const button = document.getElementById('export-sequences-btn');
-            return button && button.textContent.includes('Export selected (1)');
+            return button && button.textContent.includes('Export Selected (1)');
         });
 
         const selectedPath = proofPath(`sequence-spike-export-selected-${vp.name}.png`);

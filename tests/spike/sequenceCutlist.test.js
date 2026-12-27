@@ -211,19 +211,20 @@ describe('sequence export controls', () => {
         renderReport(report, game, result);
         const downloads = installDownloadSpy();
 
-        expect(report.textContent).toContain('Export shown (3)');
+        expect(report.textContent).toContain('Export Clip Cutlist (3)');
         expect(document.getElementById('clear-sequence-selection').classList.contains('hidden')).toBe(true);
 
         selectFilter('filter-team', 'FIRE');
         selectFilter('filter-entry', 'CE');
         selectFilter('filter-origin', 'Counter');
-        expect(report.textContent).toContain('Export shown (1)');
+        expect(report.textContent).toContain('Export Clip Cutlist (1)');
 
         document.getElementById('export-sequences-btn').click();
         expect(downloads).toEqual(['fire-vs-tigers-fire-circle-entries-counter-cutlist.json']);
         expect(document.getElementById('sequence-export-status').textContent).toBe('Exported 1 clip');
 
         document.getElementById('header-reset-filters').click();
+        document.getElementById('toggle-select-mode').click();
         const toggles = () => [...document.querySelectorAll('.sequence-export-toggle')];
         const rows = () => [...document.querySelectorAll('.entry-row')];
         expect(rows()[0].getAttribute('aria-current')).toBe('true');
@@ -231,27 +232,26 @@ describe('sequence export controls', () => {
         expect(rows()[1].getAttribute('aria-current')).toBeNull();
         expect(rows()[0].getAttribute('aria-current')).toBe('true');
         toggles()[0].click();
-        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export selected (2)');
+        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export Selected (2)');
 
         selectFilter('filter-team', 'TIGERS');
-        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export selected (2)');
+        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export Selected (2)');
         document.getElementById('export-sequences-btn').click();
         expect(downloads[1]).toBe('fire-vs-tigers-selected-sequences-cutlist.json');
         expect(document.getElementById('sequence-export-status').textContent).toBe('Exported 2 clips');
 
         document.getElementById('clear-sequence-selection').click();
-        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export shown');
+        expect(document.getElementById('export-sequences-btn').textContent).toContain('Export Clip Cutlist');
         expect(document.getElementById('clear-sequence-selection').classList.contains('hidden')).toBe(true);
     });
 
-    test('places the export control in the page header when that bar is on the page', () => {
+    test('places the export control in the sequences sidebar footer', () => {
         const { game, result } = sampleMatch();
-        document.body.innerHTML = '<div id="sequence-export-bar"></div><div id="report"></div>';
+        document.body.innerHTML = '<div id="report"></div>';
         renderReport(document.getElementById('report'), game, result);
 
         const bar = document.getElementById('sequence-export-bar');
-        expect(bar.querySelector('#export-sequences-btn').textContent).toContain('Export shown (3)');
-        expect(document.getElementById('report').querySelector('#export-sequences-btn')).toBeNull();
+        expect(bar.querySelector('#export-sequences-btn').textContent).toContain('Export Clip Cutlist (3)');
         expect(document.getElementById('report').textContent).toContain('Sequences');
         expect(document.getElementById('report').textContent).toContain('3');
     });

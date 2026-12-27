@@ -36,6 +36,7 @@ export function renderReport(container, game, result, meta = {}) {
         originType: 'all',
         activeEntryId: allEntries[0]?.id || null,
         selectedIds: new Set(),
+        selectMode: false,
         exportStatus: '',
         statsOpen: false
     };
@@ -64,9 +65,13 @@ export function renderReport(container, game, result, meta = {}) {
 
     const listContainer = document.createElement('div');
     listContainer.id = 'sequence-list';
-    listContainer.className = 'flex flex-col divide-y divide-slate-100 lg:max-h-[62vh] lg:overflow-y-auto';
+    listContainer.className = 'flex flex-col divide-y divide-slate-100 lg:max-h-[56vh] lg:overflow-y-auto';
 
-    listCol.append(listHeader, filterBar, listContainer);
+    const listFooter = document.createElement('div');
+    listFooter.id = 'sequence-export-bar';
+    listFooter.className = 'px-3 py-2.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2';
+
+    listCol.append(listHeader, filterBar, listContainer, listFooter);
 
     const videoCol = document.createElement('div');
     videoCol.className = 'lg:col-span-8 lg:sticky lg:top-2 z-10 flex flex-col gap-3 order-1 lg:order-2';
@@ -99,7 +104,7 @@ export function renderReport(container, game, result, meta = {}) {
         renderStatsChip(statsSlot || inlineStatsSlot, teams, allEntries, state, update);
         renderListHeader(listHeader, filtered.length, allEntries.length, state, update);
         renderFilterDropdowns(filterBar, teams, allEntries, state, update);
-        renderExportBar(doc.getElementById('sequence-export-bar'), listHeader, filtered, allEntries, state, {
+        renderExportBar(listFooter, filtered, allEntries, state, {
             onExport: () => {
                 const selectedIds = [...state.selectedIds];
                 const cutlist = buildSequenceCutlist(game, allEntries, selectedIds.length
@@ -184,19 +189,17 @@ function renderStatsChip(slot, teams, allEntries, state, onChange) {
         ? `CE ${ce1.length}–${ce2.length} · A25E ${a251.length}–${a252.length}`
         : `CE ${totalCe} · A25E ${totalA25}`;
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'flex items-center gap-1.5';
-
-    const chip = document.createElement('span');
-    chip.className = 'hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 tabular-nums';
-    chip.textContent = summaryText;
-
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.id = 'sequence-stats-btn';
-    toggleBtn.className = `btn btn-secondary btn-compact text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-2.5 ${state.statsOpen ? 'ring-2 ring-blue-500' : ''}`;
+    toggleBtn.className = `btn btn-secondary btn-compact text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 flex items-center gap-1.5 ${state.statsOpen ? 'ring-2 ring-blue-500' : ''}`;
     toggleBtn.setAttribute('aria-expanded', state.statsOpen ? 'true' : 'false');
-    toggleBtn.innerHTML = `<i class="fas fa-chart-simple text-[11px] mr-1 text-slate-500" aria-hidden="true"></i>Stats`;
+    toggleBtn.innerHTML = `
+        <i class="fas fa-chart-simple text-[11px] text-slate-500" aria-hidden="true"></i>
+        <span>Stats</span>
+        <span class="hidden md:inline text-slate-500 font-normal tabular-nums">· ${escapeHtml(summaryText)}</span>
+        <i class="fas fa-chevron-${state.statsOpen ? 'up' : 'down'} text-[10px] text-slate-400" aria-hidden="true"></i>
+    `;
     toggleBtn.addEventListener('click', () => {
         state.statsOpen = !state.statsOpen;
         onChange();
@@ -210,8 +213,7 @@ function renderStatsChip(slot, teams, allEntries, state, onChange) {
         ${scoreboardRowHtml(`25m Entries (${totalA25})`, team1, team2, a251, a252)}
     `;
 
-    wrapper.append(chip, toggleBtn);
-    slot.append(wrapper, panel);
+    slot.append(toggleBtn, panel);
 }
 
 function scoreboardRowHtml(title, team1, team2, list1, list2) {
@@ -259,20 +261,38 @@ function renderListHeader(header, filteredCount, totalCount, state, onChange) {
     `;
     header.append(left);
 
+    const right = document.createElement('div');
+    right.className = 'flex items-center gap-2.5';
+
     if (isFiltered) {
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.id = 'header-reset-filters';
         clearBtn.className = 'text-xs text-brand hover:underline font-semibold';
-        clearBtn.textContent = 'Clear';
+        clearBtn.textContent = 'Clear filters';
         clearBtn.addEventListener('click', () => {
             state.team = 'all';
             state.entryType = 'all';
             state.originType = 'all';
             onChange();
         });
-        header.append(clearBtn);
+        right.append(clearBtn);
     }
+
+    if (filteredCount > 0 || state.selectedIds.size > 0) {
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.id = 'toggle-select-mode';
+        selectBtn.className = `text-xs font-semibold px-2 py-0.5 rounded border transition-colors ${state.selectMode ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-600 border-slate-200 hover:bg-slate-50'}`;
+        selectBtn.textContent = state.selectMode ? 'Done' : 'Select';
+        selectBtn.addEventListener('click', () => {
+            state.selectMode = !state.selectMode;
+            onChange();
+        });
+        right.append(selectBtn);
+    }
+
+    header.append(right);
 }
 
 function renderFilterDropdowns(bar, teams, allEntries, state, onChange) {
@@ -324,39 +344,35 @@ function createFilterSelect(id, ariaLabel, options, currentValue, onSelect) {
     return select;
 }
 
-function renderExportBar(exportBar, fallbackContainer, filtered, allEntries, state, options) {
-    const target = exportBar || fallbackContainer;
-    if (!target) return;
+function renderExportBar(footer, filtered, allEntries, state, options) {
+    if (!footer) return;
 
     const selectedCount = allEntries.filter(e => state.selectedIds?.has(e.id)).length;
     if (!filtered.length && !selectedCount) {
-        if (exportBar) exportBar.replaceChildren();
+        footer.classList.add('hidden');
+        footer.replaceChildren();
         return;
     }
 
+    footer.classList.remove('hidden');
     const exportLabel = selectedCount > 0
-        ? `Export selected (${selectedCount})`
-        : `Export shown (${filtered.length})`;
+        ? `Export Selected (${selectedCount})`
+        : `Export Clip Cutlist (${filtered.length})`;
 
-    const actions = document.createElement('div');
-    actions.className = 'flex items-center gap-1.5';
-    actions.innerHTML = `
-        <button type="button" id="export-sequences-btn" class="btn btn-secondary btn-compact text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3">${exportLabel}</button>
-        <button type="button" id="clear-sequence-selection" class="btn btn-ghost btn-compact text-xs min-h-[44px] sm:min-h-[34px]${selectedCount > 0 ? '' : ' hidden'}">Clear</button>
+    footer.innerHTML = `
+        <button type="button" id="export-sequences-btn" class="btn btn-secondary btn-compact text-xs font-semibold min-h-[40px] sm:min-h-[34px] px-3 flex-1 justify-center flex items-center gap-1.5">
+            <i class="fas fa-film text-[11px] text-slate-500" aria-hidden="true"></i>
+            <span>${exportLabel}</span>
+        </button>
+        <button type="button" id="clear-sequence-selection" class="btn btn-ghost btn-compact text-xs min-h-[40px] sm:min-h-[34px]${selectedCount > 0 ? '' : ' hidden'}">Clear</button>
         <span id="sequence-export-status" class="sequence-export-status text-xs text-emerald-700 font-medium" role="status">${escapeHtml(state.exportStatus || '')}</span>
     `;
-    actions.querySelector('#export-sequences-btn').addEventListener('click', () => {
+    footer.querySelector('#export-sequences-btn').addEventListener('click', () => {
         if (options.onExport) options.onExport();
     });
-    actions.querySelector('#clear-sequence-selection').addEventListener('click', () => {
+    footer.querySelector('#clear-sequence-selection').addEventListener('click', () => {
         if (options.onClearExport) options.onClearExport();
     });
-
-    if (exportBar) {
-        exportBar.replaceChildren(actions);
-    } else {
-        target.append(actions);
-    }
 }
 
 function renderEntryList(container, filtered, allEntries, state, options) {
@@ -399,11 +415,16 @@ function renderEntryList(container, filtered, allEntries, state, options) {
         row.className = `entry-row min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition-colors ${activeClass}`;
         if (isSelected) row.setAttribute('aria-current', 'true');
 
+        const showCheckboxes = state.selectMode || state.selectedIds.size > 0;
+        const toggleHtml = showCheckboxes
+            ? `<button type="button" class="sequence-export-toggle flex-shrink-0 !w-[18px] !h-[18px] !min-w-[18px] !min-h-[18px]" aria-pressed="${isExportSelected ? 'true' : 'false'}" aria-label="${includeLabel}">
+                    <i class="fas fa-check text-[10px]" aria-hidden="true"></i>
+                </button>`
+            : '';
+
         row.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-                <button type="button" class="sequence-export-toggle flex-shrink-0" aria-pressed="${isExportSelected ? 'true' : 'false'}" aria-label="${includeLabel}">
-                    <i class="fas fa-check text-[11px]" aria-hidden="true"></i>
-                </button>
+                ${toggleHtml}
                 <span class="text-xs text-slate-500 tabular-nums flex-shrink-0">${escapeHtml(clockText)}</span>
                 <strong class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(entry.team)} ${escapeHtml(entry.entryType)}</strong>
             </div>
@@ -412,10 +433,13 @@ function renderEntryList(container, filtered, allEntries, state, options) {
             </span>
         `;
 
-        row.querySelector('.sequence-export-toggle').addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (options.onToggleExport) options.onToggleExport(entry);
-        });
+        const toggleBtn = row.querySelector('.sequence-export-toggle');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (options.onToggleExport) options.onToggleExport(entry);
+            });
+        }
         row.addEventListener('click', () => {
             if (options.onSelect) options.onSelect(entry);
         });
