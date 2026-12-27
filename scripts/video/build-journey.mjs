@@ -194,7 +194,9 @@ async function main() {
         formatSpec.upscaleSize
     );
     const hasAudio = lockVoiceoverToTelemetry(outputDir, beats, sourceDurationSec);
-    const outroCardFrames = manifest.format === 'portrait' ? 75 : 0;
+    const isPortraitReel =
+        manifest.format === 'portrait' || manifest.format === 'portrait-desktop';
+    const outroCardFrames = isPortraitReel ? 75 : 0;
     const durationInFrames = Math.max(90, Math.ceil(sourceDurationSec * FPS) + outroCardFrames);
 
     const props = {

@@ -27,12 +27,16 @@
     },
     "format": {
       "type": "string",
-      "enum": ["portrait", "landscape", "ipad-landscape"],
-      "description": "portrait (390x844 -> 1080x1920), landscape (1280x720 -> 1920x1080), or ipad-landscape (1180x820 -> 1920x1080)."
+      "enum": ["portrait", "portrait-desktop", "landscape", "ipad-landscape"],
+      "description": "portrait (390x844 -> 1080x1920), portrait-desktop (1280x800 -> 1080x1920 with pan/zoom), landscape (1280x720 -> 1920x1080), or ipad-landscape (1180x820 -> 1920x1080)."
     },
     "url": {
       "type": "string",
       "description": "App route relative to local static server root (e.g. /index.html#event-capture)."
+    },
+    "capturePopupsInSameTab": {
+      "type": "boolean",
+      "description": "Redirect window.open calls to the active recorded tab so new-tab views stay inside the screencast."
     },
     "seedState": {
       "type": "object",

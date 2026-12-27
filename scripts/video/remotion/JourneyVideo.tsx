@@ -71,6 +71,27 @@ function getFrameLayout(format: VideoFormat): FrameLayout {
         };
     }
 
+    if (format === 'portrait-desktop') {
+        // 1080x1920 Instagram Reel safe-zone layout hosting a 1280x800 desktop viewport
+        // with dynamic pan-and-zoom (resolveCameraState) so dense desktop UI stays legible.
+        const screenW = 920;
+        const screenH = Math.round(screenW * (800 / 1280)); // 575px
+        return {
+            screenW,
+            screenH,
+            bezelPad: 12,
+            outerRadius: 24,
+            innerRadius: 14,
+            captionWidth: 820,
+            captionMinHeight: 124,
+            captionFontSize: 28,
+            headerMarginTop: 340,
+            headerMarginBottom: 18,
+            captionMarginTop: 22,
+            isIpadLandscape: false
+        };
+    }
+
     // 1080x1920 Instagram Reel safe-zone layout:
     // Top >=165px clear of Reels header; bottom >=400px clear of caption/audio UI;
     // captionWidth 820px leaves 130px margins clear of right-side action icons.
@@ -413,8 +434,9 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
     const activeBeat = findActiveCaptionBeat(currentTimeSec, beats);
     const lastBeat = beats[beats.length - 1];
     const outroStartSec = (lastBeat?.beatEndSec ?? 0) + 0.15;
+    const isPortraitCanvas = format === 'portrait' || format === 'portrait-desktop';
     const isOutroCard =
-        format === 'portrait' &&
+        isPortraitCanvas &&
         Boolean(lastBeat) &&
         currentTimeSec > outroStartSec;
     const outroProgress = isOutroCard
@@ -436,7 +458,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
               extrapolateRight: 'clamp'
           })
         : 1;
-    const isHookIntro = format === 'portrait' && activeBeat?.id === 'hook';
+    const isHookIntro = isPortraitCanvas && activeBeat?.id === 'hook';
 
     return (
         <AbsoluteFill
@@ -527,7 +549,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     justifyContent: 'center',
                     transformOrigin: '50% 6%',
                     transform:
-                        format === 'portrait' && outroProgress > 0
+                        isPortraitCanvas && outroProgress > 0
                             ? `scale(${outroBezelScale.toFixed(4)})`
                             : undefined
                 }}
@@ -775,7 +797,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     width: layout.captionWidth,
                     minHeight: layout.captionMinHeight,
                     opacity: captionOpacity,
-                    padding: format === 'portrait' ? '18px 28px' : '13px 26px',
+                    padding: isPortraitCanvas ? '18px 28px' : '13px 26px',
                     borderRadius: 22,
                     backgroundColor: 'rgba(15, 23, 42, 0.94)',
                     border: `2px solid ${

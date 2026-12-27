@@ -14,6 +14,12 @@ export const FORMAT_SPECS = {
         upscaleSize: { width: 780, height: 1688 },
         remotionSize: { width: 1080, height: 1920 }
     },
+    'portrait-desktop': {
+        captureViewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 2,
+        upscaleSize: { width: 1920, height: 1200 },
+        remotionSize: { width: 1080, height: 1920 }
+    },
     landscape: {
         captureViewport: { width: 1280, height: 720 },
         deviceScaleFactor: 2,

@@ -12,10 +12,10 @@ Produce polished, vertical `1080×1920` (`30fps`, `< 60s`) feature reels from a 
 Do **not** create parallel capture or FFmpeg scripts. Use the repo's declarative pipeline:
 
 1. **Human Brief**: `briefs/weekly/YYYY-MM-DD-feature.md` (authored from `briefs/weekly/_template.md`).
-2. **Journey Manifest**: `scripts/video/journeys/<id>.json` (validated against `scripts/video/journeys/journey.schema.json`, `"format": "portrait"`).
+2. **Journey Manifest**: `scripts/video/journeys/<id>.json` (validated against `scripts/video/journeys/journey.schema.json`, `"format": "portrait"` for mobile or `"portrait-desktop"` for desktop-in-Reel).
 3. **Voiceover**: `scripts/video/generate-voiceover.mjs` (ElevenLabs if configured in `.env`/`.env.local`, automatic fallback to `msedge-tts` `en-AU-WilliamNeural`).
-4. **Playwright Capture**: `scripts/video/run-journey.spec.ts` (`390×844` @ `2x`, `#agent-cursor` tap ring, `telemetry.json` synced to `durations.json` with `~0.4–0.6s` post-tap breathing room).
-5. **Remotion Composition**: `scripts/video/remotion/JourneyVideo.tsx` (`1080×1920`, `30fps`, shrunk phone bezel, Instagram safe-zone framing, branded hook intro + outro card).
+4. **Playwright Capture**: `scripts/video/run-journey.spec.ts` (`390×844` @ `2x` for `portrait`, `1280×800` @ `2x` for `portrait-desktop`, `#agent-cursor` tap ring, `telemetry.json` synced to `durations.json` with `~0.4–0.6s` post-tap breathing room).
+5. **Remotion Composition**: `scripts/video/remotion/JourneyVideo.tsx` (`1080×1920`, `30fps`, shrunk phone/desktop bezel, Instagram safe-zone framing, branded hook intro + outro card).
 6. **Build & Export**:
    ```bash
    node scripts/video/build-journey.mjs scripts/video/journeys/<id>.json --out output/clips/YYYY-MM-DD-feature-reel.mp4
@@ -29,7 +29,9 @@ Follow [context/brand.md](../../../context/brand.md) for all visual and copy sta
 - **Top Safe Zone (`0–165px`)**: Reserved clear of the Reels header/camera UI (`headerMarginTop: 165`).
 - **Bottom Safe Zone (`1520–1920px`)**: Reserved clear of the Instagram account handle, caption, audio ticker, and progress bar.
 - **Right-Side Action Margin**: Caption bar width is `820px` centered (`130px` margins on left and right) so text never collides with Like/Comment/Share icons.
-- **Mobile Viewport Framing (`zoom: 1.0`)**: Portrait captures (`390×844` @ `2x`) render at `1.0x` inside the `508×1100` bezel (`JourneyVideo.tsx` enforces `scale = 1` for `portrait`) so 100% of the mobile UI, modal edges, and outer buttons fit without horizontal clipping.
+- **Viewport Framing (`portrait` vs `portrait-desktop`):**
+  - `portrait` (`390×844` @ `2x`) renders at `1.0x` inside the `508×1100` bezel (`JourneyVideo.tsx` enforces `scale = 1` for `portrait`) so 100% of the mobile UI, modal edges, and outer buttons fit without horizontal clipping.
+  - `portrait-desktop` (`1280×800` @ `2x`) renders inside a `920×575` centered desktop bezel in the `1080×1920` safe zone with dynamic pan-and-zoom (`resolveCameraState`): set step `zoom` to `1.5–1.8` on dense controls/cards (or `1.0` for overview shots) so desktop text stays legible on phones.
 - **Brisk Pacing (`25–35s` target, max `60s`)**: Keep spoken narration to `10–15` words (`~3–4.5s`) per beat in helpful instructor style, with `~0.4–0.6s` post-tap settle (`postHoldMs: 450–600`) and a `2.5s` (`75`-frame) dynamic outro (zooms/blurs the final phone bezel, fades out the bottom caption bar, and overlays `SIMPLE CODING`, payoff, CTA, and `matchlib.com` pulled from `context/brand.md`).
 - **Tap Highlights & Exact Labels**: Tap highlights auto-fade `0.55s` after `clickCompleteSec` (unless `keepHighlightAfterClick: true`) so rings never linger over state-changed buttons, and narration/captions must match exact live button labels (e.g., `Start Clock`).
 
@@ -46,7 +48,7 @@ Whenever a reel is produced, write a ready-to-paste caption to `output/clips/YYY
 When delegating to a **Video Producer** subagent (`invoke_subagent` with `TypeName: "self"` or `"Video Producer"`):
 1. Read `briefs/weekly/YYYY-MM-DD-feature.md`.
 2. **Verify Live Selectors**: Inspect `src/index.html`, `src/timeline-video.html`, or component JS before writing any selector—never guess selectors.
-3. Author `scripts/video/journeys/<id>.json` with `"format": "portrait"`, `seedState`, concise `hookNarration`, `3–5` steps (`postHoldMs >= 480`), and `outroNarration`.
+3. Author `scripts/video/journeys/<id>.json` matching the brief's `Format` (`"portrait"` or `"portrait-desktop"`), `seedState`, concise `hookNarration`, `3–5` steps (`postHoldMs >= 480`, and `zoom: 1.5–1.8` on detail shots when using `"portrait-desktop"`), and `outroNarration`.
 4. Run `node scripts/video/build-journey.mjs scripts/video/journeys/<id>.json --out output/clips/YYYY-MM-DD-feature-reel.mp4`.
 5. **Mandatory Visual Verification**: Open `artifacts/video/<id>/frames/*.png` with `read_file` and verify:
    - [ ] Audio & beat sync (`durations.json` matches `telemetry.json` cues).

@@ -24,11 +24,18 @@ export const RemotionRoot: React.FC = () => {
             fps={30}
             durationInFrames={DEFAULT_PROPS.durationInFrames}
             defaultProps={DEFAULT_PROPS}
-            calculateMetadata={({ props }) => ({
-                width: props.format === 'portrait' ? 1080 : 1920,
-                height: props.format === 'portrait' ? 1920 : 1080,
-                durationInFrames: Math.max(60, props.durationInFrames || DEFAULT_PROPS.durationInFrames)
-            })}
+            calculateMetadata={({ props }) => {
+                const isPortraitCanvas =
+                    props.format === 'portrait' || props.format === 'portrait-desktop';
+                return {
+                    width: isPortraitCanvas ? 1080 : 1920,
+                    height: isPortraitCanvas ? 1920 : 1080,
+                    durationInFrames: Math.max(
+                        60,
+                        props.durationInFrames || DEFAULT_PROPS.durationInFrames
+                    )
+                };
+            }}
         />
     );
 };

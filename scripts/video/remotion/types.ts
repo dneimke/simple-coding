@@ -1,4 +1,4 @@
-export type VideoFormat = 'portrait' | 'landscape' | 'ipad-landscape';
+export type VideoFormat = 'portrait' | 'portrait-desktop' | 'landscape' | 'ipad-landscape';
 
 export interface SubInteractionTarget {
     selector: string;
