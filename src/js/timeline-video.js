@@ -888,6 +888,10 @@ function setTimelineCollapsed(collapsed) {
     if (layout) {
         layout.classList.toggle('timeline-collapsed', isTimelineCollapsed);
     }
+    const expandBtn = document.getElementById('expand-timeline-btn');
+    if (expandBtn) {
+        expandBtn.classList.toggle('hidden', !isTimelineCollapsed || isTaggingMode);
+    }
     if (label) {
         label.textContent = isTimelineCollapsed
             ? `Events Panel (${count}) ▾`
@@ -3337,6 +3341,12 @@ function initTagReviewAndHistoryButtons() {
     collapseTimelineBtn?.addEventListener('click', (e) => {
         e.preventDefault();
         setTimelineCollapsed(true);
+    });
+
+    const expandTimelineBtn = document.getElementById('expand-timeline-btn');
+    expandTimelineBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        setTimelineCollapsed(false);
     });
 }
 
