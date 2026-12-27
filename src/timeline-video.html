@@ -69,13 +69,14 @@
 
         <main class="app-main">
             <div class="page">
-                <header class="page-header review-header flex items-center justify-between gap-2 py-1 mb-1">
-                    <div class="review-heading min-w-0 flex items-center gap-1.5 sm:gap-2">
-                        <button id="save-and-exit-btn" type="button" class="btn btn-ghost btn-compact flex-shrink-0" title="Save match and return to Matches" aria-label="Exit to Matches">
-                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i><span class="hidden sm:inline">Matches</span>
+                <header class="review-header py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
+                    <div class="review-heading min-w-0 flex items-center gap-2">
+                        <button id="save-and-exit-btn" type="button" class="btn btn-ghost btn-compact text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-2 flex-shrink-0" title="Save match and return to Matches" aria-label="Exit to Matches">
+                            <i class="fas fa-arrow-left text-[11px]" aria-hidden="true"></i><span>Matches</span>
                         </button>
+                        <span class="text-slate-300" aria-hidden="true">|</span>
                         <span id="draft-badge" class="badge text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium hidden">Draft</span>
-                        <h1 id="review-game-title" class="page-title review-game-title cursor-pointer hover:text-blue-600 transition-colors hidden mb-0 text-sm sm:text-base font-bold truncate" title="Click to rename match"></h1>
+                        <h1 id="review-game-title" class="page-title review-game-title cursor-pointer hover:text-blue-600 transition-colors hidden mb-0 text-sm font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[320px]" title="Click to rename match"></h1>
                         <button id="edit-match-teams-btn" type="button" class="btn btn-ghost btn-compact hidden" title="Teams for this game">Teams</button>
                         <button id="edit-title-btn" type="button" class="btn btn-ghost btn-icon btn-compact text-slate-400 hover:text-slate-700 hidden" title="Rename match" aria-label="Rename match">
                             <i class="fas fa-pencil-alt text-xs" aria-hidden="true"></i>
@@ -90,10 +91,10 @@
                         <span id="save-status-indicator" class="text-xs text-muted hidden items-center gap-1 text-slate-500" title="All changes saved">
                             <i class="fas fa-check-circle text-emerald-600" aria-hidden="true"></i><span class="hidden sm:inline">Saved</span>
                         </span>
-                        <button id="expand-timeline-btn" type="button" class="btn btn-secondary btn-compact hidden" title="Show Events Log panel" aria-label="Show Events Log">
+                        <button id="expand-timeline-btn" type="button" class="btn btn-secondary btn-compact min-h-[44px] sm:min-h-[34px] hidden" title="Show Events Log panel" aria-label="Show Events Log">
                             <i class="fas fa-list text-xs" aria-hidden="true"></i><span>Events Log</span>
                         </button>
-                        <button id="open-match-report-btn" type="button" class="btn btn-secondary btn-compact" title="Open interactive Match Report">
+                        <button id="open-match-report-btn" type="button" class="btn btn-secondary btn-compact min-h-[44px] sm:min-h-[34px]" title="Open interactive Match Report">
                             <i class="fas fa-chart-pie text-xs" aria-hidden="true"></i><span><span class="hidden sm:inline">Match </span>Report</span>
                         </button>
                     </div>
