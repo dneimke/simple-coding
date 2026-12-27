@@ -42,10 +42,6 @@
                             <i class="fas fa-sliders text-sm" aria-hidden="true"></i>
                             <span>Configure</span>
                         </a>
-                        <a href="./" id="navSequences" class="nav-link nav-link-active" aria-current="page">
-                            <i class="fas fa-flask text-sm" aria-hidden="true"></i>
-                            <span>Sequence trial</span>
-                        </a>
                     </div>
                     <div class="app-nav-links flex flex-col md:flex-row md:items-center mt-1 md:mt-0">
                         <a href="../../index.html#help" id="navHelp" class="nav-link">
@@ -61,10 +57,10 @@
             <div class="page max-w-full px-4 lg:px-8 mx-auto" id="sequence-spike">
                 <header class="py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
                     <div class="flex items-center gap-2 min-w-0">
-                        <button type="button" id="matches-button" class="btn btn-ghost btn-compact text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-2" title="Switch match or upload">
+                        <a href="../../index.html#saved-games" id="back-to-matches-link" class="btn btn-ghost btn-compact text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-2" title="Return to Matches">
                             <i class="fas fa-arrow-left text-[11px]" aria-hidden="true"></i>
                             <span>Matches</span>
-                        </button>
+                        </a>
                         <span class="text-slate-300" aria-hidden="true">|</span>
                         <h1 class="sr-only">Sequence trial</h1>
                         <span id="current-match-badge" class="text-sm font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[320px]">Sample match</span>

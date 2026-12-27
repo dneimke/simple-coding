@@ -1052,7 +1052,7 @@ async function captureNavMenuSnapshot(browser, baseUrl, results, { name, urlPath
         }
     }
     await page.click('#mobileMenuButton');
-    await page.waitForSelector('#mainMenu:not(.hidden) #navSequences');
+    await page.waitForSelector('#mainMenu:not(.hidden) #navConfig');
     await page.waitForTimeout(250);
 
     const fileName = `${name}-${vp.name}.png`;

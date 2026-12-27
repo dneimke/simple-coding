@@ -7,29 +7,23 @@ describe('Navigation Menu Consistency Across Screens', () => {
             file: 'src/index.html',
             matchesHref: '#saved-games',
             configHref: '#configure',
-            helpHref: '#help',
-            sequenceHref: 'spike/sequences/',
-            sequenceCurrent: false
+            helpHref: '#help'
         },
         {
             file: 'src/timeline-video.html',
             matchesHref: 'index.html#saved-games',
             configHref: 'index.html#configure',
-            helpHref: 'index.html#help',
-            sequenceHref: 'spike/sequences/',
-            sequenceCurrent: false
+            helpHref: 'index.html#help'
         },
         {
             file: 'src/spike/sequences/index.html',
             matchesHref: '../../index.html#saved-games',
             configHref: '../../index.html#configure',
-            helpHref: '../../index.html#help',
-            sequenceHref: './',
-            sequenceCurrent: true
+            helpHref: '../../index.html#help'
         }
     ];
 
-    htmlFiles.forEach(({ file, matchesHref, configHref, helpHref, sequenceHref, sequenceCurrent }) => {
+    htmlFiles.forEach(({ file, matchesHref, configHref, helpHref }) => {
         describe(`in ${file}`, () => {
             let container;
 
@@ -41,21 +35,17 @@ describe('Navigation Menu Consistency Across Screens', () => {
                 container = doc;
             });
 
-            test('main menu lists Configure and Sequence trial on the left, Help on the right, and GitHub in the footer', () => {
+            test('main menu lists Configure on the left, Help on the right, and GitHub in the footer', () => {
                 const navLinks = Array.from(container.querySelectorAll('#mainMenu .nav-link'));
-                expect(navLinks).toHaveLength(3);
+                expect(navLinks).toHaveLength(2);
 
                 const linkTexts = navLinks.map(el => el.querySelector('span')?.textContent.trim() || el.textContent.trim());
-                expect(linkTexts).toEqual(['Configure', 'Sequence trial', 'Help']);
+                expect(linkTexts).toEqual(['Configure', 'Help']);
 
                 expect(navLinks[0].getAttribute('href')).toBe(configHref);
-                expect(navLinks[1].id).toBe('navSequences');
-                expect(navLinks[1].getAttribute('href')).toBe(sequenceHref);
-                expect(navLinks[1].querySelector('.fa-flask')).not.toBeNull();
-                expect(navLinks[1].classList.contains('nav-link-active')).toBe(sequenceCurrent);
-                expect(navLinks[1].getAttribute('aria-current')).toBe(sequenceCurrent ? 'page' : null);
-                expect(navLinks[2].id).toBe('navHelp');
-                expect(navLinks[2].getAttribute('href')).toBe(helpHref);
+                expect(navLinks[1].id).toBe('navHelp');
+                expect(navLinks[1].getAttribute('href')).toBe(helpHref);
+                expect(container.querySelector('#navSequences')).toBeNull();
 
                 expect(container.querySelector('#mainMenu a[href*="github.com"]')).toBeNull();
                 const footerGithub = container.querySelector('.app-footer a[href*="github.com"]');

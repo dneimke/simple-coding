@@ -28,16 +28,17 @@ describe('createGameCard', () => {
         });
 
         expect(card.querySelector('.saved-game-review')?.textContent).toContain('Review');
+        expect(card.querySelector('.saved-game-sequences')?.textContent).toContain('Sequences');
         expect(card.querySelector('.saved-game-report')?.textContent).toContain('Report');
 
         const menuItems = Array.from(card.querySelectorAll('.saved-game-menu-item')).map(el => el.textContent.trim());
         expect(menuItems).not.toContain('Match Report');
+        expect(menuItems).not.toContain('Sequence trial');
         expect(menuItems).toEqual([
             'Continue coding',
             'View log',
             'Add Events from File…',
             'Export for Sportscode',
-            'Sequence trial',
             'Edit match',
             'Delete'
         ]);

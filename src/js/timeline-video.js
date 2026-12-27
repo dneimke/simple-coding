@@ -49,6 +49,7 @@ import {
     buildAlignmentPreviewState
 } from './videoAlignmentManager.js';
 import { createQuickTagElement } from './quickTagEditorHelper.js';
+import { renderClipDetailPanel } from '../components/ui/clipDetailPanel.js';
 
 const teamStripButtons = (slot, codes) => codes.map(([label, timing, zoned]) => ({
     id: `t${slot}-${label.toLowerCase()}`,
@@ -106,6 +107,86 @@ function getDefaultClipTimings(label) {
 
 const LOCAL_STORAGE_KEY_GAMES = 'fieldHockeyGames_v1';
 let videoChordEngine = null;
+let activeReviewEventId = null;
+
+function getActiveReviewEvent() {
+    const visible = getVisibleEvents();
+    if (!visible.length) return null;
+    if (!activeReviewEventId) return visible[0];
+    return visible.find((e, idx) => (e.id || `event-${idx}`) === activeReviewEventId || e.id === activeReviewEventId) || visible[0];
+}
+
+function toggleReviewEventEditor(key) {
+    activeEditingEventId = activeEditingEventId === key ? null : key;
+    renderTimelineEvents();
+    if (!activeEditingEventId) return;
+    const card = resolveTimelineCardById(document.getElementById('timeline-events') || document, activeEditingEventId);
+    if (!card) return;
+    scrollCardIntoViewIfNeeded(card, true);
+    card.querySelector('.event-note-input')?.focus();
+}
+
+function buildReviewStripActions(ev, isSaved, eventKey) {
+    const key = eventKey || ev.id;
+    return [
+        {
+            id: 'review-strip-replay-btn',
+            label: 'Replay',
+            iconClass: 'fas fa-rotate-left',
+            title: 'Seek to start of clip',
+            onClick: () => jumpToEventTime(ev)
+        },
+        {
+            id: 'review-strip-bookmark-btn',
+            label: isSaved ? 'Saved' : 'Bookmark',
+            iconClass: isSaved ? 'fas fa-bookmark' : 'far fa-bookmark',
+            title: isSaved ? 'Remove from Favorites' : 'Save to Favorites',
+            className: isSaved ? 'bg-amber-100 text-amber-900 border-amber-300' : '',
+            onClick: () => toggleFavorite(ev.id)
+        },
+        {
+            id: 'review-strip-edit-btn',
+            label: activeEditingEventId && activeEditingEventId === key ? 'Done' : 'Edit',
+            iconClass: 'fas fa-pen',
+            title: 'Edit labels, note, or timing',
+            onClick: () => toggleReviewEventEditor(key)
+        }
+    ];
+}
+
+function buildReviewStripConfig(ev, eventKey) {
+    const game = getCurrentGame() || { events: timelineEvents, metadata: {} };
+    const isSaved = isEventInAnyPlaylist(game, ev);
+    const defaults = getDefaultClipTimings(ev.event);
+    const lead = typeof ev.lead === 'number' ? ev.lead : defaults.lead;
+    const lag = typeof ev.lag === 'number' ? ev.lag : defaults.lag;
+    const labels = Array.isArray(ev.labels) ? ev.labels : [];
+    const badges = labels.slice(0, 3).map((lbl) => ({ text: formatLabelText(lbl), tone: 'info' }));
+    const noteText = ev.note ? String(ev.note) : '';
+    const detailText = labels.length > 3 ? labels.map((lbl) => formatLabelText(lbl)).join(' · ') : noteText;
+
+    return {
+        title: formatEventTypeName(ev.event),
+        badges,
+        metaText: `${formatTime(ev.timeMs)} · Lead ${lead}s / Lag ${lag}s`,
+        secondaryText: noteText && !detailText ? noteText : undefined,
+        detailText: detailText || undefined,
+        actions: buildReviewStripActions(ev, isSaved, eventKey)
+    };
+}
+
+function updateReviewActiveStrip() {
+    const strip = document.getElementById('review-active-strip');
+    if (!strip) return;
+
+    const shouldHide = isTaggingMode || sweepModeActive || presentationModeActive || !currentGameId || timelineEvents.length === 0;
+    strip.classList.toggle('hidden', shouldHide);
+    if (shouldHide) return;
+
+    const ev = getActiveReviewEvent();
+    const key = ev ? (ev.id || activeReviewEventId || 'event-0') : null;
+    renderClipDetailPanel(strip, ev ? buildReviewStripConfig(ev, key) : null);
+}
 
 function attachEventLabel(event, label) {
     if (!Array.isArray(event.labels)) event.labels = [];
@@ -926,6 +1007,7 @@ function setTaggingMode(enabled) {
     } else {
         setTimelineCollapsed(false);
     }
+    updateReviewActiveStrip();
     return isTaggingMode;
 }
 
@@ -1622,6 +1704,7 @@ function scrollCardIntoViewIfNeeded(card, shouldScroll) {
 
 // Highlight the current event in the timeline
 function highlightTimelineEvent(eventId, { scroll = true } = {}) {
+    activeReviewEventId = eventId || null;
     const container = document.getElementById('timeline-events') || document;
     const activeEls = container.getElementsByClassName
         ? Array.from(container.getElementsByClassName('is-active'))
@@ -1633,6 +1716,7 @@ function highlightTimelineEvent(eventId, { scroll = true } = {}) {
         currentEvent.classList.add('is-active');
         scrollCardIntoViewIfNeeded(currentEvent, scroll);
     }
+    updateReviewActiveStrip();
 }
 
 // --- Label Sweep & Rapid Tagging Engine ---
@@ -1859,6 +1943,7 @@ function resolveSweepCandidateEvents(events, filterFn) {
 function updateSweepDockVisibility(sweepCount) {
     document.getElementById('sweep-dock')?.classList.remove('hidden');
     document.getElementById('video-coding-panel')?.classList.add('hidden');
+    document.getElementById('review-active-strip')?.classList.add('hidden');
     document.getElementById('sweep-controls')?.classList.replace('hidden', 'flex');
 
     const sweepBtn = document.getElementById('label-sweep-btn');
@@ -1918,6 +2003,7 @@ function exitLabelSweep() {
     updateSweepButtonUI();
     renderTimelineEvents();
     updateFilterToggleUI();
+    updateReviewActiveStrip();
 }
 
 function navigateSweep(direction) {
@@ -2909,7 +2995,7 @@ function createTimelineEventCard(event, index) {
 
     eventElement.append(seekButton, saveWrapper, moreWrapper);
 
-    if (activeEditingEventId === event.id) {
+    if (activeEditingEventId && (activeEditingEventId === eventElementId || activeEditingEventId === event.id)) {
         eventElement.classList.add('has-editor');
         eventElement.appendChild(createTimelineEventEditor(event, note));
     }
@@ -3024,10 +3110,18 @@ function renderTimelineEvents() {
         eventsToRender.sort((a, b) => a.timeMs - b.timeMs);
 
         eventsToRender.forEach((event, index) => {
-            timelineContainer.appendChild(createTimelineEventCard(event, index));
+            const card = createTimelineEventCard(event, index);
+            if (!activeReviewEventId && index === 0) {
+                activeReviewEventId = event.id || `event-${index}`;
+            }
+            if ((event.id || `event-${index}`) === activeReviewEventId || event.id === activeReviewEventId) {
+                card.classList.add('is-active');
+            }
+            timelineContainer.appendChild(card);
         });
 
         updateFilterToggleUI();
+        updateReviewActiveStrip();
         console.log(`Timeline rendered with ${eventsToRender.length} events${favoritesOnly ? ' (favorites only)' : ''}`);
     } catch (error) {
         console.error("Error rendering timeline:", error);
@@ -3235,10 +3329,11 @@ function updateFabVisibility() {
     const videoReady = isVideoSourceLoaded(video);
     const canAlign = videoReady && hasActiveGame;
 
-    transportControls?.classList.toggle('hidden', !hasSource);
+    transportControls?.classList.toggle('hidden', presentationModeActive);
     attachBtn?.classList.toggle('hidden', !hasSource);
     fab?.classList.toggle('hidden', !(canAlign && !isTaggingMode));
     alignBtn?.classList.toggle('hidden', !canAlign);
+    updateReviewActiveStrip();
 }
 
 // Toggle favorite status for an event
@@ -3593,8 +3688,18 @@ function initVideoPlayerControls() {
 
     console.log('Video player element found.');
 
+    const replayButton = document.getElementById('review-replay-btn');
     const rewind10sButton = document.getElementById('rewind-10s');
     const forward10sButton = document.getElementById('forward-10s');
+
+    if (replayButton) {
+        replayButton.addEventListener('click', () => {
+            const activeEv = getActiveReviewEvent();
+            if (activeEv) {
+                jumpToEventTime(activeEv);
+            }
+        });
+    }
 
     if (rewind10sButton) {
         rewind10sButton.addEventListener('click', () => {
@@ -3767,6 +3872,8 @@ export {
     formatTime,
     parseTime,
     updateFabVisibility,
+    updateReviewActiveStrip,
+    buildReviewStripConfig,
     showQuickTagFeedback,
     setFilterViewMode,
     getFilterViewMode,

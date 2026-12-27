@@ -52,10 +52,6 @@
                             <i class="fas fa-sliders text-sm" aria-hidden="true"></i>
                             <span>Configure</span>
                         </a>
-                        <a href="spike/sequences/" id="navSequences" class="nav-link">
-                            <i class="fas fa-flask text-sm" aria-hidden="true"></i>
-                            <span>Sequence trial</span>
-                        </a>
                     </div>
                     <div class="app-nav-links flex flex-col md:flex-row md:items-center mt-1 md:mt-0">
                         <a href="index.html#help" id="navHelp" class="nav-link">
@@ -68,14 +64,15 @@
         </nav>
 
         <main class="app-main">
-            <div class="page">
-                <header class="page-header review-header flex items-center justify-between gap-2 py-1 mb-1">
-                    <div class="review-heading min-w-0 flex items-center gap-1.5 sm:gap-2">
-                        <button id="save-and-exit-btn" type="button" class="btn btn-ghost btn-compact flex-shrink-0" title="Save match and return to Matches" aria-label="Exit to Matches">
-                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i><span class="hidden sm:inline">Matches</span>
+            <div class="page max-w-full px-4 lg:px-8 mx-auto">
+                <header class="review-header py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
+                    <div class="review-heading min-w-0 flex items-center gap-2">
+                        <button id="save-and-exit-btn" type="button" class="btn btn-ghost btn-compact text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-2 flex-shrink-0" title="Save match and return to Matches" aria-label="Exit to Matches">
+                            <i class="fas fa-arrow-left text-[11px]" aria-hidden="true"></i><span>Matches</span>
                         </button>
+                        <span class="text-slate-300" aria-hidden="true">|</span>
                         <span id="draft-badge" class="badge text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium hidden">Draft</span>
-                        <h1 id="review-game-title" class="page-title review-game-title cursor-pointer hover:text-blue-600 transition-colors hidden mb-0 text-sm sm:text-base font-bold truncate" title="Click to rename match"></h1>
+                        <h1 id="review-game-title" class="page-title review-game-title cursor-pointer hover:text-blue-600 transition-colors hidden mb-0 text-sm font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[320px]" title="Click to rename match"></h1>
                         <button id="edit-match-teams-btn" type="button" class="btn btn-ghost btn-compact hidden" title="Teams for this game">Teams</button>
                         <button id="edit-title-btn" type="button" class="btn btn-ghost btn-icon btn-compact text-slate-400 hover:text-slate-700 hidden" title="Rename match" aria-label="Rename match">
                             <i class="fas fa-pencil-alt text-xs" aria-hidden="true"></i>
@@ -90,30 +87,30 @@
                         <span id="save-status-indicator" class="text-xs text-muted hidden items-center gap-1 text-slate-500" title="All changes saved">
                             <i class="fas fa-check-circle text-emerald-600" aria-hidden="true"></i><span class="hidden sm:inline">Saved</span>
                         </span>
-                        <button id="expand-timeline-btn" type="button" class="btn btn-secondary btn-compact hidden" title="Show Events Log panel" aria-label="Show Events Log">
+                        <button id="expand-timeline-btn" type="button" class="btn btn-secondary btn-compact min-h-[44px] sm:min-h-[34px] hidden" title="Show Events Log panel" aria-label="Show Events Log">
                             <i class="fas fa-list text-xs" aria-hidden="true"></i><span>Events Log</span>
                         </button>
-                        <button id="open-match-report-btn" type="button" class="btn btn-secondary btn-compact" title="Open interactive Match Report">
+                        <button id="open-match-report-btn" type="button" class="btn btn-secondary btn-compact min-h-[44px] sm:min-h-[34px]" title="Open interactive Match Report">
                             <i class="fas fa-chart-pie text-xs" aria-hidden="true"></i><span><span class="hidden sm:inline">Match </span>Report</span>
                         </button>
                     </div>
                 </header>
                 <div class="review-layout">
                     <!-- Timeline -->
-                    <div id="timeline-container" class="surface review-timeline">
+                    <div id="timeline-container" class="surface review-timeline border rounded-xl overflow-hidden">
 
-                        <!-- Timeline Header with quick mode switch and collapse button -->
-                        <div id="timeline-panel-header" class="timeline-panel-header flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-                            <div class="flex items-center gap-1.5">
+                        <!-- Timeline Header -->
+                        <div id="timeline-panel-header" class="timeline-panel-header px-3 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Events Log</span>
-                                <span id="timeline-events-counter" class="text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold tabular-nums">0</span>
+                                <span id="timeline-events-counter" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 tabular-nums">0</span>
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 <button id="export-cutlist-btn" type="button" class="btn btn-secondary btn-compact hidden" title="Export clip cutlist for this playlist" aria-label="Export clip cutlist">
                                     <i class="fas fa-download text-xs" aria-hidden="true"></i><span>Export Cutlist</span>
                                 </button>
-                                <button id="collapse-timeline-btn" type="button" class="btn btn-ghost btn-icon btn-compact text-slate-500 hover:text-slate-800" title="Collapse panel and focus video" aria-label="Collapse panel">
-                                    <i class="fas fa-chevron-left text-xs" aria-hidden="true"></i>
+                                <button id="collapse-timeline-btn" type="button" class="text-xs font-semibold px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors" title="Collapse panel and focus video" aria-label="Collapse panel">
+                                    <i class="fas fa-chevron-left text-[10px]" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -155,7 +152,7 @@
                         </div>
 
                         <!-- Timeline filters - unified compact filter bar -->
-                        <div id="timeline-filters" class="review-filters hidden">
+                        <div id="timeline-filters" class="review-filters hidden px-3 py-2 border-b border-slate-100 bg-slate-50/70">
                             <div class="review-filter-bar flex flex-wrap items-center justify-between gap-1.5">
                                 <!-- All / Playlists dropdown / Unlabelled toggle -->
                                 <div class="playlist-filter-bar relative flex items-center">
@@ -217,7 +214,8 @@
 
                     <!-- Video player -->
                     <section id="video-container" class="review-video" aria-label="Video">
-                        <div class="review-video-toolbar">
+                        <div class="media-card">
+                        <div class="review-video-toolbar media-card-header">
                             <button id="presentation-mode" type="button" class="btn btn-accent-purple btn-compact">
                                 <i class="fas fa-film text-xs" aria-hidden="true"></i>
                                 <span>Presentation</span>
@@ -226,27 +224,6 @@
                                 <i class="fas fa-tags text-xs" aria-hidden="true"></i>
                                 <span id="label-sweep-text">Sweep Labels</span>
                             </button>
-                            <div id="video-transport-controls" class="review-video-transport hidden flex items-center gap-1 flex-wrap">
-                                <button id="rewind-10s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 10 seconds">
-                                    <i class="fas fa-backward text-xs" aria-hidden="true"></i>-10s
-                                </button>
-                                <button id="rewind-5s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">
-                                    -5s
-                                </button>
-                                <button id="forward-5s" type="button" class="btn btn-dark btn-compact" aria-label="Forward 5 seconds" title="Forward 5s (→)">
-                                    +5s
-                                </button>
-                                <button id="forward-10s" type="button" class="btn btn-dark btn-compact"
-                                    aria-label="Forward 10 seconds">
-                                    +10s<i class="fas fa-forward text-xs" aria-hidden="true"></i>
-                                </button>
-                                <!-- Playback Speed Controls -->
-                                <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
-                                    <button id="speed-1x" type="button" class="is-active" data-speed="1">1x</button>
-                                    <button id="speed-15x" type="button" data-speed="1.5">1.5x</button>
-                                    <button id="speed-2x" type="button" data-speed="2">2x</button>
-                                </div>
-                            </div>
                             <!-- Playlist controls for presentation mode -->
                             <div id="playlist-controls" class="hidden items-center gap-1">
                                 <button id="prev-favorite" type="button" class="btn btn-dark btn-icon btn-compact"
@@ -324,6 +301,28 @@
                                 <p id="presentation-description" class="text-xs text-slate-300 leading-relaxed"></p>
                             </div>
                         </div>
+
+                        <!-- Bottom Video Transport Bar (aligned with Sequence trial) -->
+                        <div id="video-transport-controls" class="media-transport-bar">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button id="review-replay-btn" type="button" class="media-transport-btn font-medium" title="Replay selected event">
+                                    <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
+                                </button>
+                                <button id="rewind-10s" type="button" class="media-transport-btn" aria-label="Rewind 10 seconds">-10s</button>
+                                <button id="rewind-5s" type="button" class="media-transport-btn" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">-5s</button>
+                                <button id="forward-5s" type="button" class="media-transport-btn" aria-label="Forward 5 seconds" title="Forward 5s (→)">+5s</button>
+                                <button id="forward-10s" type="button" class="media-transport-btn" aria-label="Forward 10 seconds">+10s</button>
+                            </div>
+                            <div class="media-speed-group" role="group" aria-label="Playback speed">
+                                <button id="speed-1x" type="button" class="media-speed-btn is-active" data-speed="1">1x</button>
+                                <button id="speed-15x" type="button" class="media-speed-btn" data-speed="1.5">1.5x</button>
+                                <button id="speed-2x" type="button" class="media-speed-btn" data-speed="2">2x</button>
+                            </div>
+                        </div>
+                        </div>
+
+                        <!-- Active Event Detail Strip (Review mode; sits under media card, yields to Coding/Sweep docks) -->
+                        <div id="review-active-strip" class="clip-detail-panel hidden" aria-live="polite"></div>
 
                         <!-- Quick Tagging Panel for Fast Video Pass (Hidden by default in Review mode) -->
                         <div id="video-coding-panel" class="video-coding-panel surface hidden mt-1.5 p-2 rounded-lg border border-slate-200 shadow-sm">
