@@ -100,20 +100,20 @@
                 </header>
                 <div class="review-layout">
                     <!-- Timeline -->
-                    <div id="timeline-container" class="surface review-timeline">
+                    <div id="timeline-container" class="surface review-timeline border rounded-xl overflow-hidden">
 
-                        <!-- Timeline Header with quick mode switch and collapse button -->
-                        <div id="timeline-panel-header" class="timeline-panel-header flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-                            <div class="flex items-center gap-1.5">
+                        <!-- Timeline Header -->
+                        <div id="timeline-panel-header" class="timeline-panel-header px-3 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Events Log</span>
-                                <span id="timeline-events-counter" class="text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold tabular-nums">0</span>
+                                <span id="timeline-events-counter" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 tabular-nums">0</span>
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 <button id="export-cutlist-btn" type="button" class="btn btn-secondary btn-compact hidden" title="Export clip cutlist for this playlist" aria-label="Export clip cutlist">
                                     <i class="fas fa-download text-xs" aria-hidden="true"></i><span>Export Cutlist</span>
                                 </button>
-                                <button id="collapse-timeline-btn" type="button" class="btn btn-ghost btn-icon btn-compact text-slate-500 hover:text-slate-800" title="Collapse panel and focus video" aria-label="Collapse panel">
-                                    <i class="fas fa-chevron-left text-xs" aria-hidden="true"></i>
+                                <button id="collapse-timeline-btn" type="button" class="text-xs font-semibold px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors" title="Collapse panel and focus video" aria-label="Collapse panel">
+                                    <i class="fas fa-chevron-left text-[10px]" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -155,7 +155,7 @@
                         </div>
 
                         <!-- Timeline filters - unified compact filter bar -->
-                        <div id="timeline-filters" class="review-filters hidden">
+                        <div id="timeline-filters" class="review-filters hidden px-3 py-2 border-b border-slate-100 bg-slate-50/70">
                             <div class="review-filter-bar flex flex-wrap items-center justify-between gap-1.5">
                                 <!-- All / Playlists dropdown / Unlabelled toggle -->
                                 <div class="playlist-filter-bar relative flex items-center">
@@ -217,7 +217,8 @@
 
                     <!-- Video player -->
                     <section id="video-container" class="review-video" aria-label="Video">
-                        <div class="review-video-toolbar">
+                        <div class="media-card">
+                        <div class="review-video-toolbar media-card-header">
                             <button id="presentation-mode" type="button" class="btn btn-accent-purple btn-compact">
                                 <i class="fas fa-film text-xs" aria-hidden="true"></i>
                                 <span>Presentation</span>
@@ -321,9 +322,10 @@
                                 <button id="speed-2x" type="button" class="media-speed-btn" data-speed="2">2x</button>
                             </div>
                         </div>
+                        </div>
 
-                        <!-- Active Event Detail Strip (Review mode; yields to Coding/Sweep docks) -->
-                        <div id="review-active-strip" class="clip-detail-panel hidden mt-1.5" aria-live="polite"></div>
+                        <!-- Active Event Detail Strip (Review mode; sits under media card, yields to Coding/Sweep docks) -->
+                        <div id="review-active-strip" class="clip-detail-panel hidden" aria-live="polite"></div>
 
                         <!-- Quick Tagging Panel for Fast Video Pass (Hidden by default in Review mode) -->
                         <div id="video-coding-panel" class="video-coding-panel surface hidden mt-1.5 p-2 rounded-lg border border-slate-200 shadow-sm">
