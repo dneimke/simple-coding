@@ -88,6 +88,7 @@ function buildRemoteSnapshotGame(gameId, meta, parsedEvents, existing = null, re
         elapsedTime: computeSnapshotElapsedTime(meta, parsedEvents),
         timestamp: firstDefined(meta.timestamp, base.timestamp, new Date().toISOString()),
         teamCodes: firstDefined(meta.teamCodes, base.teamCodes),
+        teamColors: firstDefined(meta.teamColors, base.teamColors),
         teamMeta: firstDefined(meta.teamMeta, base.teamMeta),
         videoOffsetMs: meta.videoOffsetMs ?? base.videoOffsetMs
     };

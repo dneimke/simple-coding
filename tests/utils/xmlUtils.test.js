@@ -579,4 +579,46 @@ describe('XML Utils', () => {
             expect(result.duplicateCount).toBe(0);
         });
     });
+
+    describe('teamColors XML round-trip', () => {
+        test('preserves valid teamColors across generateGameXml and parseXmlToEvents', () => {
+            const xml = generateGameXml({
+                id: 'g-colors',
+                teams: 'NSW vs VIC',
+                teamColors: ['navy', 'sky'],
+                events: [{ event: 'NSW GOAL', timeMs: 12000 }]
+            });
+
+            expect(xml).toContain('team_colors="navy,sky"');
+            const parsed = parseXmlToEvents(xml);
+            expect(parsed.gameMetadata.teamColors).toEqual(['navy', 'sky']);
+        });
+
+        test('reads metadata.teamColors when top-level game.teamColors is absent', () => {
+            const xml = generateGameXml({
+                id: 'g-meta-colors',
+                teams: 'FIRE vs TIGERS',
+                metadata: { teamColors: ['red', 'yellow'] },
+                events: [{ event: 'FIRE GOAL', timeMs: 12000 }]
+            });
+
+            expect(xml).toContain('team_colors="red,yellow"');
+            const parsed = parseXmlToEvents(xml);
+            expect(parsed.gameMetadata.teamColors).toEqual(['red', 'yellow']);
+        });
+
+        test('rejects invalid or untrusted team_colors values on import', () => {
+            const xml = `<?xml version="1.0" encoding="utf-8"?>
+<file teams="A vs B" team_colors="evil,not-a-color">
+  <ALL_INSTANCES>
+    <instance>
+      <ID>1</ID><start>0.00</start><end>10.00</end><code_id>1</code_id><code>GOAL</code>
+    </instance>
+  </ALL_INSTANCES>
+  <ROWS><row><id>1</id><name>GOAL</name></row></ROWS>
+</file>`;
+            const parsed = parseXmlToEvents(xml);
+            expect(parsed.gameMetadata.teamColors).toBeUndefined();
+        });
+    });
 });
