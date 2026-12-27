@@ -103,4 +103,13 @@ describe('Navigation Menu Consistency Across Screens', () => {
         expect(libraryToolbar.querySelector('#createMatchDropdownButton')).not.toBeNull();
         expect(header.querySelector('a[href="spike/sequences/"]')).toBeNull();
     });
+
+    test('Match Review event filter dropdown is left-anchored so checkboxes and labels do not clip off-screen', () => {
+        const html = fs.readFileSync(path.resolve(process.cwd(), 'src/timeline-video.html'), 'utf8');
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const panel = doc.querySelector('#filter-dropdown-panel');
+        expect(panel).not.toBeNull();
+        expect(panel.classList.contains('left-0')).toBe(true);
+        expect(panel.classList.contains('right-0')).toBe(false);
+    });
 });
