@@ -222,13 +222,14 @@ describe('Saved game actions', () => {
         expect(reviewBtnCall[0].type).toBe('secondary');
     });
 
-    test('the row shows only Review and the More toggle', () => {
+    test('the row shows Review, Sequences, and the More toggle', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
 
         const actions = getActions(card);
-        expect(actions).toHaveLength(2);
+        expect(actions).toHaveLength(3);
         expect(actions[0].textContent).toBe('Review');
-        expect(actions[1].className).toBe('saved-game-more');
+        expect(actions[1].textContent).toBe('Sequences');
+        expect(actions[2].className).toBe('saved-game-more');
     });
 
     test('Review opens the game and stops propagation', () => {
@@ -247,7 +248,7 @@ describe('Saved game actions', () => {
         expect(findReviewButton(card)).toBeUndefined();
     });
 
-    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Sequence trial, Edit match, Delete', () => {
+    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Edit match, Delete', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
 
         const { toggle, menu, items } = getMenuParts(card);
@@ -258,21 +259,22 @@ describe('Saved game actions', () => {
             'Continue coding',
             'View log',
             'Export for Sportscode',
-            'Sequence trial',
             'Edit match',
             'Delete'
         ]);
         expect(findMenuItem(card, 'Delete').className).toContain('saved-game-menu-item-danger');
     });
 
-    test('Sequence trial shows a green lab flask before the label', () => {
+    test('elevated Sequences button calls onSequenceTrial and stops propagation', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
-        const item = findMenuItem(card, 'Sequence trial');
-        const icon = item.append.mock.calls.flat().find(node => node?.className?.includes('fa-flask'));
+        const actions = card.append.mock.calls[0].find(el => el.className === 'saved-game-actions');
+        const seqBtn = actions.append.mock.calls[0].find(el => el.className?.includes('saved-game-sequences'));
+        expect(seqBtn).toBeDefined();
 
-        expect(icon.className).toBe('fas fa-flask saved-game-menu-icon');
-        expect(icon.setAttribute).toHaveBeenCalledWith('aria-hidden', 'true');
-        expect(item.textContent).toBe('Sequence trial');
+        const stopPropagation = jest.fn();
+        seqBtn.onclick({ stopPropagation });
+        expect(stopPropagation).toHaveBeenCalled();
+        expect(handlers.onSequenceTrial).toHaveBeenCalled();
     });
 
     test('the toggle opens and closes the menu', () => {
@@ -287,10 +289,12 @@ describe('Saved game actions', () => {
         expect(menu.classList.add).toHaveBeenCalledWith('hidden');
     });
 
-    test('Sequence trial is not listed without an onSequenceTrial handler', () => {
+    test('Sequences button is not rendered without an onSequenceTrial handler', () => {
         const { onSequenceTrial, ...rest } = handlers;
         const card = createGameCard({ game, index: 0, ...rest });
-        expect(findMenuItem(card, 'Sequence trial')).toBeUndefined();
+        const actions = card.append.mock.calls[0].find(el => el.className === 'saved-game-actions');
+        const seqBtn = actions.append.mock.calls[0].find(el => el.className?.includes('saved-game-sequences'));
+        expect(seqBtn).toBeUndefined();
     });
 
     test('Continue coding is not listed without an onContinueCoding handler', () => {
@@ -318,7 +322,6 @@ describe('Saved game actions', () => {
 
     test.each([
         ['Continue coding', 'onContinueCoding'],
-        ['Sequence trial', 'onSequenceTrial'],
         ['View log', 'onViewLog'],
         ['Edit match', 'onRename'],
         ['Delete', 'onDelete']

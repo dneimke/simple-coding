@@ -456,6 +456,17 @@ function createGameCardActions(game, title, index, handlers) {
         }
     }) : null;
 
+    const sequencesButton = onSequenceTrial ? createButton({
+        text: 'Sequences',
+        type: 'secondary',
+        icon: '<i class="fas fa-flask" aria-hidden="true"></i>',
+        className: 'saved-game-sequences',
+        onClick: (e) => {
+            e.stopPropagation();
+            onSequenceTrial(e);
+        }
+    }) : null;
+
     const reportButton = onMatchReport ? createButton({
         text: 'Report',
         type: 'secondary',
@@ -472,14 +483,13 @@ function createGameCardActions(game, title, index, handlers) {
         onViewLog && { text: 'View log', onClick: onViewLog },
         onAppendXml && { text: 'Add Events from File…', onClick: onAppendXml },
         { text: 'Export for Sportscode', onClick: () => exportGameXmlWithPrompt(game, index) },
-        onSequenceTrial && { text: 'Sequence trial', icon: 'fa-flask', onClick: onSequenceTrial },
         { text: 'Edit match', onClick: onRename },
         { text: 'Delete', onClick: onDelete, danger: true }
     ].filter(Boolean));
 
     const actions = document.createElement('div');
     actions.className = 'saved-game-actions';
-    actions.append(...[reviewButton, reportButton, menu].filter(Boolean));
+    actions.append(...[reviewButton, sequencesButton, reportButton, menu].filter(Boolean));
     return actions;
 }
 
