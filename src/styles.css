@@ -1974,20 +1974,6 @@ code {
 }
 
 /* ===== Match review ===== */
-.review-page .app-nav {
-    min-height: 2.75rem;
-}
-
-.review-page .app-nav-bar {
-    height: 2.75rem;
-}
-
-@media (min-width: 768px) {
-    .review-page #mainMenu {
-        height: 2.75rem;
-    }
-}
-
 .review-page .app-nav-inner,
 .review-page .page {
     max-width: none;
@@ -2041,15 +2027,11 @@ code {
 .review-page .page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2);
+    padding-top: 0;
 }
 
 .review-header {
-    margin-bottom: 0;
     align-items: center;
-    padding-top: 0;
-    padding-bottom: 0;
 }
 
 .review-heading {
