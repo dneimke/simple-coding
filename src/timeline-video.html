@@ -226,27 +226,6 @@
                                 <i class="fas fa-tags text-xs" aria-hidden="true"></i>
                                 <span id="label-sweep-text">Sweep Labels</span>
                             </button>
-                            <div id="video-transport-controls" class="review-video-transport hidden flex items-center gap-1 flex-wrap">
-                                <button id="rewind-10s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 10 seconds">
-                                    <i class="fas fa-backward text-xs" aria-hidden="true"></i>-10s
-                                </button>
-                                <button id="rewind-5s" type="button" class="btn btn-dark btn-compact" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">
-                                    -5s
-                                </button>
-                                <button id="forward-5s" type="button" class="btn btn-dark btn-compact" aria-label="Forward 5 seconds" title="Forward 5s (→)">
-                                    +5s
-                                </button>
-                                <button id="forward-10s" type="button" class="btn btn-dark btn-compact"
-                                    aria-label="Forward 10 seconds">
-                                    +10s<i class="fas fa-forward text-xs" aria-hidden="true"></i>
-                                </button>
-                                <!-- Playback Speed Controls -->
-                                <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
-                                    <button id="speed-1x" type="button" class="is-active" data-speed="1">1x</button>
-                                    <button id="speed-15x" type="button" data-speed="1.5">1.5x</button>
-                                    <button id="speed-2x" type="button" data-speed="2">2x</button>
-                                </div>
-                            </div>
                             <!-- Playlist controls for presentation mode -->
                             <div id="playlist-controls" class="hidden items-center gap-1">
                                 <button id="prev-favorite" type="button" class="btn btn-dark btn-icon btn-compact"
@@ -324,6 +303,27 @@
                                 <p id="presentation-description" class="text-xs text-slate-300 leading-relaxed"></p>
                             </div>
                         </div>
+
+                        <!-- Bottom Video Transport Bar (aligned with Sequence trial) -->
+                        <div id="video-transport-controls" class="media-transport-bar">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button id="review-replay-btn" type="button" class="media-transport-btn font-medium" title="Replay selected event">
+                                    <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
+                                </button>
+                                <button id="rewind-10s" type="button" class="media-transport-btn" aria-label="Rewind 10 seconds">-10s</button>
+                                <button id="rewind-5s" type="button" class="media-transport-btn" aria-label="Rewind 5 seconds" title="Rewind 5s (←)">-5s</button>
+                                <button id="forward-5s" type="button" class="media-transport-btn" aria-label="Forward 5 seconds" title="Forward 5s (→)">+5s</button>
+                                <button id="forward-10s" type="button" class="media-transport-btn" aria-label="Forward 10 seconds">+10s</button>
+                            </div>
+                            <div class="media-speed-group" role="group" aria-label="Playback speed">
+                                <button id="speed-1x" type="button" class="media-speed-btn is-active" data-speed="1">1x</button>
+                                <button id="speed-15x" type="button" class="media-speed-btn" data-speed="1.5">1.5x</button>
+                                <button id="speed-2x" type="button" class="media-speed-btn" data-speed="2">2x</button>
+                            </div>
+                        </div>
+
+                        <!-- Active Event Detail Strip (Review mode; yields to Coding/Sweep docks) -->
+                        <div id="review-active-strip" class="clip-detail-panel hidden mt-1.5" aria-live="polite"></div>
 
                         <!-- Quick Tagging Panel for Fast Video Pass (Hidden by default in Review mode) -->
                         <div id="video-coding-panel" class="video-coding-panel surface hidden mt-1.5 p-2 rounded-lg border border-slate-200 shadow-sm">
