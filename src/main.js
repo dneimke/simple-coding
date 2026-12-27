@@ -82,6 +82,7 @@ import { bindFinishMenu, syncCaptureChrome } from './components/captureChrome.js
 import { createCaptureEventPayload } from './utils/capturePayloadUtils.js';
 import { renderRecentEvents } from './components/recentEvents.js';
 import { checkAndApplyMockSeed } from './utils/seedData.js';
+import { initTelemetry, trackUsage } from './services/telemetryService.js';
 
 const LOCAL_STORAGE_KEY_GAMES = 'fieldHockeyGames_v1';
 
@@ -771,6 +772,7 @@ async function completeCapture() {
     }
 
     checkStorageQuota();
+    trackUsage('match_completed', { eventCount: events.length });
     gameState.completeGame();
     renderBoard();
     showStartControls();
@@ -1121,6 +1123,7 @@ function initXmlImportEventListeners() {
     copyXmlButton.addEventListener('click', () => {
         const xmlContent = eventLog.getXmlText();
         copyXmlToClipboard(xmlContent);
+        trackUsage('xml_exported', { source: 'log' });
     });
 
     initCreateMatchDropdown();
@@ -1349,4 +1352,5 @@ function initMobileMenu() {
     }
 }
 
+initTelemetry({ surface: 'main' });
 initializeApplication();

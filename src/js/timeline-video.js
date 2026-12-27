@@ -14,6 +14,7 @@ import { setupMobileMenu } from '../utils/domUtils.js';
 import { PresentationController } from './presentationController.js';
 import { openMatchReport } from '../utils/matchReportGenerator.js';
 import { cloudSyncService } from '../services/cloudSyncService.js';
+import { initTelemetry, trackUsage } from '../services/telemetryService.js';
 import {
     FAVORITES_PLAYLIST_ID,
     FAVORITES_PLAYLIST_NAME,
@@ -3671,11 +3672,16 @@ domReady(() => {
 });
 // Load the game named by the ?game=<id> query parameter, set by the Saved Games list
 function loadGameFromQuery() {
+    initTelemetry({ surface: 'review' });
     checkAndApplyMockSeed();
     const params = new URLSearchParams(window.location.search);
     const gameId = params.get('game');
     const isNewVideo = params.get('new') === 'video';
     const initialMode = params.get('mode');
+
+    trackUsage('video_review_opened', {
+        mode: initialMode === 'tag' || isNewVideo ? 'tag' : 'review'
+    });
 
     if (isNewVideo) {
         startNewVideoMatch();

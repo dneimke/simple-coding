@@ -2,6 +2,7 @@ import { logger } from '../utils/formatUtils.js';
 import { stateService } from '../services/stateService.js';
 import { ensureSampleGameExists, SAMPLE_GAME_ID } from '../utils/seedData.js';
 import { resolveInitialView } from '../utils/navigationUtils.js';
+import { trackView } from '../services/telemetryService.js';
 
 export class Router {
     constructor(views, tabs) {
@@ -252,6 +253,7 @@ export class Router {
         }
 
         selectedView.view.classList.remove('hidden');
+        trackView(viewName);
         if (!selectedView.button) return;
 
         // Apply active styles for both old and new navigation styles
