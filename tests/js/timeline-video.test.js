@@ -373,6 +373,7 @@ describe('video coding workflow', () => {
         <div class="review-header-actions">
             <span id="save-status-indicator" class="hidden"></span>
             <button id="save-and-exit-btn">Exit to Matches</button>
+            <button id="expand-timeline-btn" class="hidden">Events Log</button>
         </div>
         <div class="review-layout">
             <div id="timeline-container" class="review-timeline">
@@ -876,6 +877,24 @@ describe('video coding workflow', () => {
         mod.setTimelineCollapsed(false);
         expect(layout.classList.contains('timeline-collapsed')).toBe(false);
         expect(panel.classList.contains('hidden')).toBe(false); // Quick tags still active!
+    });
+
+    test('minimizing Events Log in Review Mode shows expand button and clicking it reopens the log', () => {
+        const layout = document.querySelector('.review-layout');
+        const collapseBtn = document.getElementById('collapse-timeline-btn');
+        const expandBtn = document.getElementById('expand-timeline-btn');
+
+        mod.setTaggingMode(false);
+        expect(layout.classList.contains('timeline-collapsed')).toBe(false);
+        expect(expandBtn.classList.contains('hidden')).toBe(true);
+
+        collapseBtn.click();
+        expect(layout.classList.contains('timeline-collapsed')).toBe(true);
+        expect(expandBtn.classList.contains('hidden')).toBe(false);
+
+        expandBtn.click();
+        expect(layout.classList.contains('timeline-collapsed')).toBe(false);
+        expect(expandBtn.classList.contains('hidden')).toBe(true);
     });
 
     test('review screen has no duplicate Tag Video buttons in headers, and setTaggingMode toggles mode cleanly', () => {
