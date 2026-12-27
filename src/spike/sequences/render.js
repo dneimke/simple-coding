@@ -79,7 +79,8 @@ export function renderReport(container, game, result, meta = {}) {
     const videoCard = renderVideoCard(feedbackStore, {
         storage: meta.storage,
         storageKey: `sequence_spike_video_${game.id || game.name || 'default'}`,
-        initialUrl: game.videoUrl || (game.metadata && game.metadata.videoUrl) || null
+        initialUrl: game.videoUrl || (game.metadata && game.metadata.videoUrl) || null,
+        getActiveEntry: () => getActiveEntry(filterEntries(allEntries, state))
     });
 
     const activeStrip = document.createElement('div');
@@ -151,7 +152,15 @@ export function renderReport(container, game, result, meta = {}) {
             }
         });
 
-        renderActiveStrip(activeStrip, activeEntry, videoCard.videoEl, feedbackStore);
+        renderActiveStrip(activeStrip, activeEntry, videoCard.videoEl, feedbackStore, {
+            onDownload: (entry) => {
+                const cutlist = buildSequenceCutlist(game, allEntries, { selectedIds: [entry.id] });
+                if (!cutlist.clipCount) return;
+                downloadCutlistFile(cutlist);
+                state.exportStatus = 'Exported 1 clip';
+                update();
+            }
+        });
     }
 
     feedbackStore.subscribe(update);
@@ -508,8 +517,10 @@ function renderVideoCard(feedbackStore, options = {}) {
         </div>
     `;
 
+    const transportBar = createVideoTransportBar(videoEl, () => (options.getActiveEntry ? options.getActiveEntry() : null));
+
     stage.append(videoEl, emptyOverlay);
-    card.append(header, urlBar, fileInput, stage);
+    card.append(header, urlBar, fileInput, stage, transportBar);
 
     const attachBtn = header.querySelector('#btn-attach-file');
     const urlBtn = header.querySelector('#btn-toggle-url');
@@ -629,11 +640,58 @@ function restoreInitialVideo(videoEl, card, options) {
     }
 }
 
-function renderActiveStrip(strip, entry, videoEl, feedbackStore) {
+function createVideoTransportBar(videoEl, getEntry) {
+    const bar = document.createElement('div');
+    bar.id = 'video-transport-bar';
+    bar.className = 'px-3 py-2 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200';
+    bar.innerHTML = `
+        <div class="flex items-center gap-1.5">
+            <button type="button" id="replay-btn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium transition-colors" title="Replay current sequence">
+                <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
+            </button>
+            <button type="button" id="back-5s" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors" title="Back 5s">-5s</button>
+            <button type="button" id="fwd-5s" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors" title="Forward 5s">+5s</button>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-800 p-0.5 rounded-md" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="1" class="is-active px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-600 text-white">1x</button>
+            <button type="button" data-speed="1.5" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white">1.5x</button>
+            <button type="button" data-speed="2" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white">2x</button>
+        </div>
+    `;
+
+    bar.querySelector('#replay-btn').addEventListener('click', () => {
+        const entry = getEntry();
+        if (entry) {
+            videoEl.currentTime = entry.seekSeconds;
+            safePlay(videoEl);
+        }
+    });
+    bar.querySelector('#back-5s').addEventListener('click', () => {
+        videoEl.currentTime = Math.max(0, videoEl.currentTime - 5);
+    });
+    bar.querySelector('#fwd-5s').addEventListener('click', () => {
+        videoEl.currentTime = Math.min(videoEl.duration || 999999, videoEl.currentTime + 5);
+    });
+    bar.querySelectorAll('[data-speed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            bar.querySelectorAll('[data-speed]').forEach(b => {
+                b.classList.remove('is-active', 'bg-blue-600', 'text-white');
+                b.classList.add('text-slate-300');
+            });
+            btn.classList.add('is-active', 'bg-blue-600', 'text-white');
+            btn.classList.remove('text-slate-300');
+            videoEl.playbackRate = Number(btn.getAttribute('data-speed')) || 1;
+        });
+    });
+
+    return bar;
+}
+
+function renderActiveStrip(strip, entry, videoEl, feedbackStore, options = {}) {
     strip.replaceChildren();
 
     if (!entry) {
-        strip.innerHTML = `<p class="text-xs text-slate-400">Select a sequence to inspect its chain and playback controls.</p>`;
+        strip.innerHTML = `<p class="text-xs text-slate-400">Select a sequence to inspect its details and actions.</p>`;
         return;
     }
 
@@ -644,63 +702,42 @@ function renderActiveStrip(strip, entry, videoEl, feedbackStore) {
     const leadDiff = eventSeconds - entry.seekSeconds;
     const leadText = leadDiff > 0 ? `Starts ${seekTime} (-${leadDiff}s)` : `Starts ${seekTime}`;
     const originIcon = isCounter ? '⚡' : '🛡️';
+    const originBadgeClass = isCounter ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-800 border-blue-200';
     const flagClass = isFlagged ? 'bg-amber-100 text-amber-900 border-amber-300' : '';
 
-    const metaRow = document.createElement('div');
-    metaRow.className = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0';
-    metaRow.innerHTML = `
-        <strong class="text-slate-900 font-semibold">${escapeHtml(entry.team)} ${escapeHtml(entry.entryType)}</strong>
-        <span class="text-slate-500">· ${originIcon} ${escapeHtml(entry.originType)}</span>
-        <span class="text-slate-500 tabular-nums">· ${escapeHtml(leadText)}</span>
-        <span class="text-slate-400 hidden sm:inline">· ${escapeHtml(entry.reason)}</span>
-    `;
-
-    const controlsRow = document.createElement('div');
-    controlsRow.className = 'flex flex-wrap items-center gap-1.5';
-    controlsRow.innerHTML = `
-        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="replay-btn" title="Replay current sequence">
-            <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
-        </button>
-        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="back-5s" title="Back 5s">-5s</button>
-        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="fwd-5s" title="Forward 5s">+5s</button>
-        <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
-            <button type="button" class="is-active" data-speed="1">1x</button>
-            <button type="button" data-speed="1.5">1.5x</button>
-            <button type="button" data-speed="2">2x</button>
+    const headerRow = document.createElement('div');
+    headerRow.className = 'flex flex-wrap items-center justify-between gap-2';
+    headerRow.innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0">
+            <strong class="text-slate-900 font-semibold">${escapeHtml(entry.team)} ${escapeHtml(entry.entryType)}</strong>
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border ${originBadgeClass}">${originIcon} ${escapeHtml(entry.originType)}</span>
+            <span class="text-slate-500 tabular-nums">${escapeHtml(leadText)}</span>
+            <span class="text-slate-400 hidden sm:inline">· ${escapeHtml(entry.reason)}</span>
         </div>
-        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs flex items-center gap-1 ${flagClass}" id="video-flag-btn" title="Flag this clip for review">
-            <i class="fas fa-flag text-[11px]" aria-hidden="true"></i><span id="video-flag-text">${isFlagged ? 'Flagged' : 'Flag'}</span>
-        </button>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" class="btn btn-secondary btn-compact px-2.5 text-xs flex items-center gap-1" id="active-download-btn" title="Download sequence clip cutlist">
+                <i class="fas fa-download text-[11px]" aria-hidden="true"></i><span>Download</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-compact px-2.5 text-xs flex items-center gap-1 ${flagClass}" id="video-flag-btn" title="Flag this clip for review">
+                <i class="fas fa-flag text-[11px]" aria-hidden="true"></i><span id="video-flag-text">${isFlagged ? 'Flagged' : 'Flag'}</span>
+            </button>
+        </div>
     `;
 
     const chainRow = document.createElement('div');
-    chainRow.className = 'font-mono text-[11px] text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md truncate';
+    chainRow.className = 'font-mono text-[11px] text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-md truncate';
     chainRow.textContent = entryCodes(entry);
 
-    controlsRow.querySelector('#replay-btn').addEventListener('click', () => {
-        videoEl.currentTime = entry.seekSeconds;
-        safePlay(videoEl);
+    headerRow.querySelector('#active-download-btn').addEventListener('click', () => {
+        if (options.onDownload) options.onDownload(entry);
     });
-    controlsRow.querySelector('#back-5s').addEventListener('click', () => {
-        videoEl.currentTime = Math.max(0, videoEl.currentTime - 5);
-    });
-    controlsRow.querySelector('#fwd-5s').addEventListener('click', () => {
-        videoEl.currentTime = Math.min(videoEl.duration || 999999, videoEl.currentTime + 5);
-    });
-    controlsRow.querySelectorAll('[data-speed]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            controlsRow.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            videoEl.playbackRate = Number(btn.getAttribute('data-speed')) || 1;
-        });
-    });
-    controlsRow.querySelector('#video-flag-btn').addEventListener('click', () => {
+    headerRow.querySelector('#video-flag-btn').addEventListener('click', () => {
         if (feedbackStore) {
             openFeedbackModal(strip.ownerDocument || document, entry, videoEl, feedbackStore);
         }
     });
 
-    strip.append(metaRow, controlsRow, chainRow);
+    strip.append(headerRow, chainRow);
 }
 
 function safePlay(videoEl) {

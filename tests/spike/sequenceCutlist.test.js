@@ -243,6 +243,10 @@ describe('sequence export controls', () => {
         document.getElementById('clear-sequence-selection').click();
         expect(document.getElementById('export-sequences-btn').textContent).toContain('Export Clip Cutlist');
         expect(document.getElementById('clear-sequence-selection').classList.contains('hidden')).toBe(true);
+
+        // Active sequence Download button exports the single selected sequence cutlist
+        document.getElementById('active-download-btn').click();
+        expect(downloads[2]).toBe('fire-vs-tigers-selected-sequences-cutlist.json');
     });
 
     test('places the export control in the sequences sidebar footer', () => {
