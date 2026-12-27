@@ -646,60 +646,61 @@ function renderActiveStrip(strip, entry, videoEl, feedbackStore) {
     const originIcon = isCounter ? '⚡' : '🛡️';
     const flagClass = isFlagged ? 'bg-amber-100 text-amber-900 border-amber-300' : '';
 
-    const topRow = document.createElement('div');
-    topRow.className = 'flex flex-wrap items-center justify-between gap-2';
-    topRow.innerHTML = `
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
-            <strong class="text-slate-900 font-semibold">${escapeHtml(entry.team)} ${escapeHtml(entry.entryType)}</strong>
-            <span class="text-slate-500">· ${originIcon} ${escapeHtml(entry.originType)}</span>
-            <span class="text-slate-500 tabular-nums">· ${escapeHtml(leadText)}</span>
-            <span class="text-slate-400 hidden sm:inline">· ${escapeHtml(entry.reason)}</span>
+    const metaRow = document.createElement('div');
+    metaRow.className = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0';
+    metaRow.innerHTML = `
+        <strong class="text-slate-900 font-semibold">${escapeHtml(entry.team)} ${escapeHtml(entry.entryType)}</strong>
+        <span class="text-slate-500">· ${originIcon} ${escapeHtml(entry.originType)}</span>
+        <span class="text-slate-500 tabular-nums">· ${escapeHtml(leadText)}</span>
+        <span class="text-slate-400 hidden sm:inline">· ${escapeHtml(entry.reason)}</span>
+    `;
+
+    const controlsRow = document.createElement('div');
+    controlsRow.className = 'flex flex-wrap items-center gap-1.5';
+    controlsRow.innerHTML = `
+        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="replay-btn" title="Replay current sequence">
+            <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
+        </button>
+        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="back-5s" title="Back 5s">-5s</button>
+        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="fwd-5s" title="Forward 5s">+5s</button>
+        <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
+            <button type="button" class="is-active" data-speed="1">1x</button>
+            <button type="button" data-speed="1.5">1.5x</button>
+            <button type="button" data-speed="2">2x</button>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="replay-btn" title="Replay current sequence">
-                <i class="fas fa-rotate-left text-[11px] mr-1" aria-hidden="true"></i>Replay
-            </button>
-            <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="back-5s" title="Back 5s">-5s</button>
-            <button type="button" class="btn btn-secondary btn-compact px-2 text-xs" id="fwd-5s" title="Forward 5s">+5s</button>
-            <div class="segmented segmented-compact" role="group" aria-label="Playback speed">
-                <button type="button" class="is-active" data-speed="1">1x</button>
-                <button type="button" data-speed="1.5">1.5x</button>
-                <button type="button" data-speed="2">2x</button>
-            </div>
-            <button type="button" class="btn btn-secondary btn-compact px-2 text-xs flex items-center gap-1 ${flagClass}" id="video-flag-btn" title="Flag this clip for review">
-                <i class="fas fa-flag text-[11px]" aria-hidden="true"></i><span id="video-flag-text">${isFlagged ? 'Flagged' : 'Flag'}</span>
-            </button>
-        </div>
+        <button type="button" class="btn btn-secondary btn-compact px-2 text-xs flex items-center gap-1 ${flagClass}" id="video-flag-btn" title="Flag this clip for review">
+            <i class="fas fa-flag text-[11px]" aria-hidden="true"></i><span id="video-flag-text">${isFlagged ? 'Flagged' : 'Flag'}</span>
+        </button>
     `;
 
     const chainRow = document.createElement('div');
     chainRow.className = 'font-mono text-[11px] text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md truncate';
     chainRow.textContent = entryCodes(entry);
 
-    topRow.querySelector('#replay-btn').addEventListener('click', () => {
+    controlsRow.querySelector('#replay-btn').addEventListener('click', () => {
         videoEl.currentTime = entry.seekSeconds;
         safePlay(videoEl);
     });
-    topRow.querySelector('#back-5s').addEventListener('click', () => {
+    controlsRow.querySelector('#back-5s').addEventListener('click', () => {
         videoEl.currentTime = Math.max(0, videoEl.currentTime - 5);
     });
-    topRow.querySelector('#fwd-5s').addEventListener('click', () => {
+    controlsRow.querySelector('#fwd-5s').addEventListener('click', () => {
         videoEl.currentTime = Math.min(videoEl.duration || 999999, videoEl.currentTime + 5);
     });
-    topRow.querySelectorAll('[data-speed]').forEach(btn => {
+    controlsRow.querySelectorAll('[data-speed]').forEach(btn => {
         btn.addEventListener('click', () => {
-            topRow.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('is-active'));
+            controlsRow.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('is-active'));
             btn.classList.add('is-active');
             videoEl.playbackRate = Number(btn.getAttribute('data-speed')) || 1;
         });
     });
-    topRow.querySelector('#video-flag-btn').addEventListener('click', () => {
+    controlsRow.querySelector('#video-flag-btn').addEventListener('click', () => {
         if (feedbackStore) {
             openFeedbackModal(strip.ownerDocument || document, entry, videoEl, feedbackStore);
         }
     });
 
-    strip.append(topRow, chainRow);
+    strip.append(metaRow, controlsRow, chainRow);
 }
 
 function safePlay(videoEl) {
