@@ -23,6 +23,7 @@ const isValidEvent = (event) => (
 import { escapeXml, logger } from './formatUtils.js';
 import { notificationService } from '../services/notificationService.js';
 import { getDerivedLabels } from './eventAnalysisUtils.js';
+import { getTeamColor } from '../components/teamPalette.js';
 
 const CLIP_LEAD_SECONDS = 5;
 const CLIP_LAG_SECONDS = 5;
@@ -61,11 +62,25 @@ function formatTeamCodes(codes) {
     return null;
 }
 
+function formatTeamColors(colors) {
+    if (!Array.isArray(colors) || colors.length < 2) return null;
+    const [c1, c2] = colors.map(c => (typeof c === 'string' ? c.trim() : ''));
+    return getTeamColor(c1) && getTeamColor(c2) ? `${c1},${c2}` : null;
+}
+
+function parseTeamColorsAttribute(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return null;
+    return getTeamColor(parts[0]) && getTeamColor(parts[1]) ? [parts[0], parts[1]] : null;
+}
+
 const METADATA_ATTR_MAPPERS = [
     ['app', m => m.app],
     ['game_id', m => m.gameId],
     ['teams', m => m.teams],
     ['team_codes', m => formatTeamCodes(m.teamCodes)],
+    ['team_colors', m => formatTeamColors(m.teamColors)],
     ['team_meta', m => formatTeamMeta(m.teamMeta)],
     ['elapsed_time', m => (Number.isFinite(Number(m.elapsedTime)) && m.elapsedTime !== null ? String(Number(m.elapsedTime)) : null)],
     ['timestamp', m => m.timestamp],
@@ -377,6 +392,7 @@ const extractGameMetadataFromXmlDoc = (xmlDoc) => {
     const teams = getAttr('teams');
     const teamCodesStr = getAttr('team_codes', 'teamCodes');
     const teamCodes = teamCodesStr ? teamCodesStr.split(',').map(s => s.trim()).filter(Boolean) : null;
+    const teamColors = parseTeamColorsAttribute(getAttr('team_colors', 'teamColors'));
     const teamMeta = parseJsonAttribute(getAttr('team_meta', 'teamMeta'));
 
     const elapsedTimeStr = getAttr('elapsed_time', 'elapsedTime');
@@ -399,6 +415,7 @@ const extractGameMetadataFromXmlDoc = (xmlDoc) => {
         gameId,
         teams: teams || legacyTeams,
         teamCodes,
+        ...(teamColors ? { teamColors } : {}),
         teamMeta,
         elapsedTime,
         timestamp,
@@ -625,6 +642,7 @@ const extractGameMetadataForExport = (game) => ({
     gameId: pickFirstDefined(game.id),
     teams: pickFirstDefined(game.teams),
     teamCodes: pickFirstDefined(game.teamCodes),
+    teamColors: pickFirstDefined(game.teamColors, game.metadata?.teamColors),
     teamMeta: pickFirstDefined(game.teamMeta, game.metadata?.teamMeta, Array.isArray(game.teams) ? game.teams : null),
     elapsedTime: game.elapsedTime !== undefined ? game.elapsedTime : null,
     timestamp: pickFirstDefined(game.timestamp, game.metadata?.timestamp),

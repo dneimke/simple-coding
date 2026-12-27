@@ -81,6 +81,7 @@ function buildImportGameData(parsedEvents, teamsAttribute) {
 
     if (meta.gameId) gameData.id = meta.gameId;
     if (meta.teamCodes) gameData.teamCodes = meta.teamCodes;
+    if (meta.teamColors) gameData.teamColors = meta.teamColors;
     if (meta.teamMeta) {
         gameData.teamMeta = meta.teamMeta;
         if (validateTeams(normalizeTeams(meta.teamMeta)) === null) {
