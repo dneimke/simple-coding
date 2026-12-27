@@ -3208,20 +3208,30 @@ function showNoGameSelectedState() {
     if (timelineContainerElement) timelineContainerElement.classList.add('hidden');
 }
 
-// Show the add-event and align-video buttons only when both a video and a game are loaded
+// Show transport, attach-video, add-event, and align-video controls contextually
+function hasVideoSource(video) {
+    if (!video) return false;
+    return Boolean(video.currentSrc || video.src || video.querySelector('source'));
+}
+
 function isVideoSourceLoaded(video) {
     if (!video || video.readyState === 0) return false;
-    return Boolean(video.currentSrc || video.src || video.querySelector('source'));
+    return hasVideoSource(video);
 }
 
 function updateFabVisibility() {
     const fab = document.getElementById('add-event-fab');
     const alignBtn = document.getElementById('align-video-btn');
+    const attachBtn = document.getElementById('attach-video-btn');
+    const transportControls = document.getElementById('video-transport-controls');
     const video = document.getElementById('video-player');
     const hasActiveGame = Boolean(currentGameId);
+    const hasSource = hasVideoSource(video);
     const videoReady = isVideoSourceLoaded(video);
     const canAlign = videoReady && hasActiveGame;
 
+    transportControls?.classList.toggle('hidden', !hasSource);
+    attachBtn?.classList.toggle('hidden', !hasSource);
     fab?.classList.toggle('hidden', !(canAlign && !isTaggingMode));
     alignBtn?.classList.toggle('hidden', !canAlign);
 }
