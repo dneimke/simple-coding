@@ -1,0 +1,9 @@
+{
+  "install": "npm ci --no-audit --no-fund && npx playwright install chromium",
+  "terminals": [
+    {
+      "name": "Dev Server",
+      "command": "BROWSER=none npm start"
+    }
+  ]
+}
