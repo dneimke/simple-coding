@@ -25,6 +25,10 @@ Create a concise, shoot-ready Markdown brief in `briefs/weekly/YYYY-MM-DD-<slug>
    - Never invent selectors or UI copy that doesn't exist in the app.
 
 4. **Author `briefs/weekly/YYYY-MM-DD-<slug>.md`:**
+   - **Choose `Format` (`portrait` vs `portrait-desktop`):**
+     - Default to `portrait` (`390×844` mobile) for sideline/mobile workflows.
+     - Use `portrait-desktop` (`1280×800` desktop inside the `1080×1920` Reel canvas) when the user asks for desktop mode or when the feature is desktop-first (e.g., `spikes/sequences/`, multi-pane Match Review / Video Coding, dense tables or timelines).
+     - For `portrait-desktop`, include a **Zoom** hint per shot (`1.5–1.8` to pan/zoom onto the active button, card, or table row so it reads clearly on a phone, or `1.0` for brief full-screen context).
    - Keep `Title` short and punchy (it appears as the subtitle under `SIMPLE CODING` on both the Intro and Outro cards).
    - **Helpful Instructor Voice (`Narration`):** Write each shot's `Narration` as a natural, helpful instructor explaining **what** we are doing and **why** it matters on the sideline (e.g., *"Next, we'll set up our two teams so every event tag is automatically prefixed and colour-coded."*), using canonical product names (`Simple Board configuration`, etc.) and keeping total runtime under `60s`.
    - **Punchy On-Screen `Caption`:** Keep `Caption` to ≤ 8 words so it fits cleanly in the `820px` caption bar.

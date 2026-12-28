@@ -172,8 +172,10 @@ async function tapSingleTarget(opts: {
     page: Page;
     selector: string;
     calloutBadge: string;
-    action?: 'click' | 'select' | 'fill';
+    action?: 'click' | 'select' | 'fill' | 'focus';
     value?: string;
+    scrollIntoView?: boolean | 'top' | 'center' | 'start' | 'nearest';
+    scrollOffsetPx?: number;
     glideMs: number;
     preClickHoldMs: number;
     releaseMs: number;
@@ -186,6 +188,8 @@ async function tapSingleTarget(opts: {
         calloutBadge,
         action = 'click',
         value,
+        scrollIntoView,
+        scrollOffsetPx,
         glideMs,
         preClickHoldMs,
         releaseMs,
@@ -195,8 +199,30 @@ async function tapSingleTarget(opts: {
 
     const locator: Locator = page.locator(selector);
     await expect(locator).toBeVisible({ timeout: 5000 });
-    await expect(locator).toBeEnabled({ timeout: 5000 });
+    if (action !== 'focus') {
+        await expect(locator).toBeEnabled({ timeout: 5000 });
+    }
     await waitForSettledLayout(page, 90);
+
+    if (scrollIntoView || action === 'focus') {
+        const mode = typeof scrollIntoView === 'string' ? scrollIntoView : 'start';
+        const offsetPx = Number(scrollOffsetPx ?? 76);
+        await locator.evaluate(
+            (el, params) => {
+                const rect = el.getBoundingClientRect();
+                const targetY =
+                    params.mode === 'center'
+                        ? window.scrollY +
+                          rect.top -
+                          Math.max(params.offsetPx, (window.innerHeight - rect.height) / 2)
+                        : window.scrollY + rect.top - params.offsetPx;
+                window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+            },
+            { mode, offsetPx }
+        );
+        await page.waitForTimeout(380);
+        await waitForSettledLayout(page, 90);
+    }
 
     const rawBox = await locator.boundingBox();
     if (!rawBox) {
@@ -209,6 +235,32 @@ async function tapSingleTarget(opts: {
     const height = Math.round(rawBox.height);
     const clickX = Math.round(rawBox.x + rawBox.width / 2);
     const clickY = Math.round(rawBox.y + rawBox.height / 2);
+
+    if (action === 'focus') {
+        await page.evaluate(() => {
+            const cursor = document.getElementById('agent-cursor');
+            cursor?.classList.remove('is-tapping');
+            cursor?.classList.remove('is-visible');
+        });
+        const timestampSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
+        if (preClickHoldMs > 0) {
+            await page.waitForTimeout(preClickHoldMs);
+        }
+        const clickCompleteSec = Number(((performance.now() - videoStartMs) / 1000).toFixed(3));
+        return {
+            selector,
+            calloutBadge,
+            timestampSec,
+            clickCompleteSec,
+            highlightEndSec: clickCompleteSec,
+            clickX,
+            clickY,
+            x,
+            y,
+            width,
+            height
+        };
+    }
 
     await glideCursor(page, clickX, clickY, glideMs);
 
@@ -233,8 +285,14 @@ async function tapSingleTarget(opts: {
     });
 
     if (waitForSelectorAfter) {
-        await page.waitForSelector(waitForSelectorAfter, { timeout: 4000 });
-        await waitForSettledLayout(page, 130);
+        await page.waitForSelector(waitForSelectorAfter, { timeout: 8000 });
+        await page.waitForLoadState('load').catch(() => {});
+        await page.evaluate(() => document.fonts?.ready).catch(() => {});
+        const hasCursor = await page.evaluate(() => Boolean(document.getElementById('agent-cursor')));
+        if (!hasCursor) {
+            await injectAgentCursor(page, clickX, clickY);
+        }
+        await waitForSettledLayout(page, 200);
     }
 
     return {
@@ -282,8 +340,10 @@ async function executeManifestStep(opts: {
         calloutBadge: primaryBadge,
         action: stepConfig.action,
         value: stepConfig.value,
+        scrollIntoView: stepConfig.scrollIntoView,
+        scrollOffsetPx: stepConfig.scrollOffsetPx,
         glideMs: Number(stepConfig.glideMs ?? 270),
-        preClickHoldMs: Number(stepConfig.preClickHoldMs ?? 380),
+        preClickHoldMs: Number(stepConfig.preClickHoldMs ?? (stepConfig.action === 'focus' ? 0 : 380)),
         releaseMs: 100,
         waitForSelectorAfter: stepConfig.waitForSelectorAfter,
         videoStartMs
@@ -302,8 +362,10 @@ async function executeManifestStep(opts: {
             calloutBadge: fu.calloutBadge || primaryBadge,
             action: fu.action,
             value: fu.value,
+            scrollIntoView: fu.scrollIntoView,
+            scrollOffsetPx: fu.scrollOffsetPx,
             glideMs: Number(fu.glideMs ?? 230),
-            preClickHoldMs: Number(fu.preClickHoldMs ?? 300),
+            preClickHoldMs: Number(fu.preClickHoldMs ?? (fu.action === 'focus' ? 0 : 300)),
             releaseMs: 90,
             waitForSelectorAfter: fu.waitForSelectorAfter,
             videoStartMs
@@ -427,6 +489,17 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                     })
                 );
             }, manifest.seedState);
+        }
+
+        if (manifest.capturePopupsInSameTab) {
+            await context.addInitScript(() => {
+                window.open = (url?: string | URL) => {
+                    if (url) {
+                        window.location.assign(String(url));
+                    }
+                    return window;
+                };
+            });
         }
 
         const page = await context.newPage();
