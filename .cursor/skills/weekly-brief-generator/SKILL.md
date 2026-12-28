@@ -25,10 +25,11 @@ Create a concise, shoot-ready Markdown brief in `briefs/weekly/YYYY-MM-DD-<slug>
    - Never invent selectors or UI copy that doesn't exist in the app.
 
 4. **Grill on Product Story & Framing (`ask_question`):**
-   - Unless the user already spelled out all details, ask **2–3 quick, high-signal questions** via `ask_question` (with `(Recommended)` options) to surface nuances that code inspection alone misses:
+   - Unless the user already spelled out all details, ask **2–4 quick, high-signal questions** via `ask_question` (with `(Recommended)` options) to surface nuances that code inspection alone misses:
+     - **Target format (`portrait` vs `portrait-desktop`):** Explicitly confirm whether the reel should be recorded in `portrait` (`390×844` mobile phone bezel) or `portrait-desktop` (`1280×800` desktop bezel with pan/zoom)—never guess silently.
      - **What's automatic vs. manual:** Ensure the Hook captures what the system generates or infers automatically.
      - **Non-obvious control intent:** Clarify buttons whose real purpose goes beyond their tooltip (e.g., `Flag` = train the system, `Download` = export metadata for automated clipping).
-     - **Format, dwell time, empty states & pronunciation:** Confirm `portrait` (`390×844` mobile) vs `portrait-desktop` (`1280×800`), which sections need extra screen time, which empty/unseeded elements to skip, and any new acronyms (`KPIs`, etc.) to add to `scripts/video/generate-voiceover.mjs`.
+     - **Dwell time, empty states & pronunciation:** Confirm which sections need extra screen time, which empty/unseeded elements to skip, and any new acronyms (`KPIs`, etc.) to add to `scripts/video/generate-voiceover.mjs`.
 
 5. **Author `briefs/weekly/YYYY-MM-DD-<slug>.md`:**
    - **Choose `Format` (`portrait` vs `portrait-desktop`):**
