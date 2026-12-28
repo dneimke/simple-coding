@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-27
 - **Slug / Output:** `2026-12-27-match-report-walkthrough` → `output/clips/2026-12-27-match-report-walkthrough-reel.mp4`
+- **Format:** `portrait` (`390×844` mobile)
 - **Target App / Route:** `/index.html#saved-games?mock=sample` (opens Match Report in a new tab)
 - **Title:** Match Report Walkthrough
 - **Subtitle:** Home Page to Analytics Dossier · 4 Key Sections

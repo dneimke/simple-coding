@@ -3,7 +3,7 @@
   "id": "2026-12-27-match-report-walkthrough",
   "title": "Match Report Walkthrough",
   "subtitle": "Home Page to Analytics Dossier · 4 Key Sections",
-  "format": "portrait-desktop",
+  "format": "portrait",
   "url": "/index.html#saved-games",
   "capturePopupsInSameTab": true,
   "seedState": {
@@ -70,7 +70,7 @@
     "stepTitle": "✓ Export",
     "calloutBadge": "✓ SAVE HTML / PDF",
     "caption": "Save HTML or Print to PDF.",
-    "zoom": 1.5,
+    "zoom": 1,
     "postHoldMs": 550
   },
   "steps": [
@@ -81,7 +81,7 @@
       "calloutBadge": "1 · MATCH REPORT",
       "caption": "Open Match report from the match menu.",
       "narration": "From the Matches home page, open the menu on any saved match and tap Match report.",
-      "zoom": 1.45,
+      "zoom": 1,
       "postHoldMs": 500,
       "followUpActions": [
         {
@@ -101,24 +101,24 @@
       "calloutBadge": "2 · SCOREBOARD",
       "caption": "Scoreboard Card: final score and teams.",
       "narration": "At the top, the Scoreboard Card confirms the final scoreline, team badges, and Full Time status.",
-      "zoom": 1.25,
+      "zoom": 1,
       "postHoldMs": 500
     },
     {
       "selector": "main > section:nth-of-type(2) > div:nth-of-type(1)",
       "action": "focus",
-      "scrollIntoView": "center",
+      "scrollIntoView": "start",
       "stepTitle": "3 · KPIs & Quarters",
       "calloutBadge": "3 · HEAD-TO-HEAD KPIS",
       "caption": "KPI split bars & Q1–Q4 breakdown.",
       "narration": "Next, Head-to-Head KPIs compare event share with split bars, while Period Breakdown tracks Shots and PCs across Q1 to Q4.",
-      "zoom": 1.45,
+      "zoom": 1,
       "postHoldMs": 550,
       "followUpActions": [
         {
           "selector": "main > section:nth-of-type(2) > div:nth-of-type(2)",
           "action": "focus",
-          "scrollIntoView": "center",
+          "scrollIntoView": "start",
           "calloutBadge": "3 · Q1–Q4 BREAKDOWN",
           "preClickHoldMs": 2200
         }
@@ -132,7 +132,7 @@
       "calloutBadge": "4 · MOMENTUM TIMELINE",
       "caption": "Minute-by-minute Attacking Momentum.",
       "narration": "The Attacking Momentum Timeline plots minute-by-minute pressure—emerald bars above for home, orange below for away.",
-      "zoom": 1.25,
+      "zoom": 1,
       "postHoldMs": 500
     },
     {
@@ -144,7 +144,7 @@
       "calloutBadge": "5 · EVENT STREAM",
       "caption": "Search and filter the Event Stream.",
       "narration": "Finally, the Match Event Stream lets you search codes or filter by quarter to inspect every timestamped play.",
-      "zoom": 1.3,
+      "zoom": 1,
       "postHoldMs": 550,
       "followUpActions": [
         {
