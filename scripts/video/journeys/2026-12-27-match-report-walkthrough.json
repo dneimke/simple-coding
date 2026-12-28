@@ -1,0 +1,160 @@
+{
+  "$schema": "./journey.schema.json",
+  "id": "2026-12-27-match-report-walkthrough",
+  "title": "Match Report Walkthrough",
+  "subtitle": "Home Page to Analytics Dossier · 4 Key Sections",
+  "format": "portrait-desktop",
+  "url": "/index.html#saved-games",
+  "capturePopupsInSameTab": true,
+  "seedState": {
+    "teams": [
+      { "code": "FIRE", "color": "red" },
+      { "code": "TIGERS", "color": "yellow" }
+    ],
+    "savedGames": [
+      {
+        "id": "sample-game",
+        "name": "FIRE vs TIGERS",
+        "teams": "FIRE vs TIGERS",
+        "teamColors": ["red", "yellow"],
+        "timestamp": "2026-12-27T10:00:00.000Z",
+        "events": [
+          { "event": "Q1", "timeMs": 0, "lead": 0, "lag": 2 },
+          { "event": "FIRE BW1", "timeMs": 75000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE A25E", "timeMs": 82000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 90000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE SHOT", "timeMs": 95000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "FIRE GOAL", "timeMs": 98000, "isTeam1": true, "lead": 5, "lag": 10, "favorite": true },
+          { "event": "TIGERS BS1", "timeMs": 240000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS A25E", "timeMs": 310000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS CE", "timeMs": 320000, "isTeam1": false, "lead": 4, "lag": 6 },
+          { "event": "TIGERS PC", "timeMs": 325000, "isTeam1": false, "lead": 4, "lag": 8 },
+          { "event": "TIGERS SHOT", "timeMs": 345000, "isTeam1": false, "lead": 4, "lag": 8 },
+          { "event": "FIRE BW2", "timeMs": 540000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 555000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE PC", "timeMs": 560000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "Q2", "timeMs": 900000, "lead": 0, "lag": 2 },
+          { "event": "TIGERS BW3", "timeMs": 1020000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS A25E", "timeMs": 1030000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS CE", "timeMs": 1038000, "isTeam1": false, "lead": 4, "lag": 6 },
+          { "event": "TIGERS GOAL", "timeMs": 1044000, "isTeam1": false, "lead": 5, "lag": 10 },
+          { "event": "FIRE BS4", "timeMs": 1260000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE A25E", "timeMs": 1270000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 1278000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE SHOT", "timeMs": 1284000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "Q3", "timeMs": 1800000, "lead": 0, "lag": 2 },
+          { "event": "FIRE BW1", "timeMs": 1950000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE A25E", "timeMs": 1960000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 1968000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE PC", "timeMs": 1974000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "FIRE GOAL", "timeMs": 1995000, "isTeam1": true, "lead": 5, "lag": 10, "favorite": true },
+          { "event": "TIGERS CARD", "timeMs": 2220000, "isTeam1": false, "lead": 3, "lag": 5 },
+          { "event": "Q4", "timeMs": 2700000, "lead": 0, "lag": 2 },
+          { "event": "TIGERS A25E", "timeMs": 2880000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS CE", "timeMs": 2888000, "isTeam1": false, "lead": 4, "lag": 6 },
+          { "event": "TIGERS SHOT", "timeMs": 2894000, "isTeam1": false, "lead": 4, "lag": 8 },
+          { "event": "FIRE BW4", "timeMs": 3120000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 3132000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE SHOT", "timeMs": 3140000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "FIRE GOAL", "timeMs": 3145000, "isTeam1": true, "lead": 5, "lag": 10, "favorite": true }
+        ]
+      }
+    ]
+  },
+  "hookNarration": "Turn any saved match into an interactive analytics dossier in one tap—no spreadsheets required.",
+  "hookCaption": "One-tap Match Report from your home page.",
+  "outroNarration": "Save as standalone HTML or print to PDF to share with your squad in seconds.",
+  "outroCaption": "Save HTML or Print to PDF.",
+  "outro": {
+    "focusSelector": "#download-report-btn",
+    "stepTitle": "✓ Export",
+    "calloutBadge": "✓ SAVE HTML / PDF",
+    "caption": "Save HTML or Print to PDF.",
+    "zoom": 1.5,
+    "postHoldMs": 550
+  },
+  "steps": [
+    {
+      "selector": ".saved-game-card .saved-game-more button[aria-haspopup=\"menu\"]",
+      "action": "click",
+      "stepTitle": "1 · Open",
+      "calloutBadge": "1 · MATCH REPORT",
+      "caption": "Open Match report from the match menu.",
+      "narration": "From the Matches home page, open the menu on any saved match and tap Match report.",
+      "zoom": 1.45,
+      "postHoldMs": 500,
+      "followUpActions": [
+        {
+          "selector": ".saved-game-card .saved-game-menu button:has-text(\"Match report\")",
+          "action": "click",
+          "calloutBadge": "1 · LAUNCH DOSSIER",
+          "preClickHoldMs": 280,
+          "waitForSelectorAfter": "#momentum-svg"
+        }
+      ]
+    },
+    {
+      "selector": "main > section:nth-of-type(1)",
+      "action": "focus",
+      "scrollIntoView": "center",
+      "stepTitle": "2 · Scoreboard",
+      "calloutBadge": "2 · SCOREBOARD",
+      "caption": "Scoreboard Card: final score and teams.",
+      "narration": "At the top, the Scoreboard Card confirms the final scoreline, team badges, and Full Time status.",
+      "zoom": 1.25,
+      "postHoldMs": 500
+    },
+    {
+      "selector": "main > section:nth-of-type(2) > div:nth-of-type(1)",
+      "action": "focus",
+      "scrollIntoView": "center",
+      "stepTitle": "3 · KPIs & Quarters",
+      "calloutBadge": "3 · HEAD-TO-HEAD KPIS",
+      "caption": "KPI split bars & Q1–Q4 breakdown.",
+      "narration": "Next, Head-to-Head KPIs compare event share with split bars, while Period Breakdown tracks Shots and PCs across Q1 to Q4.",
+      "zoom": 1.45,
+      "postHoldMs": 550,
+      "followUpActions": [
+        {
+          "selector": "main > section:nth-of-type(2) > div:nth-of-type(2)",
+          "action": "focus",
+          "scrollIntoView": "center",
+          "calloutBadge": "3 · Q1–Q4 BREAKDOWN",
+          "preClickHoldMs": 2200
+        }
+      ]
+    },
+    {
+      "selector": "#momentum-svg",
+      "action": "focus",
+      "scrollIntoView": "center",
+      "stepTitle": "4 · Momentum",
+      "calloutBadge": "4 · MOMENTUM TIMELINE",
+      "caption": "Minute-by-minute Attacking Momentum.",
+      "narration": "The Attacking Momentum Timeline plots minute-by-minute pressure—emerald bars above for home, orange below for away.",
+      "zoom": 1.25,
+      "postHoldMs": 500
+    },
+    {
+      "selector": "#quarter-filter",
+      "action": "select",
+      "value": "Q1",
+      "scrollIntoView": "center",
+      "stepTitle": "5 · Event Stream",
+      "calloutBadge": "5 · EVENT STREAM",
+      "caption": "Search and filter the Event Stream.",
+      "narration": "Finally, the Match Event Stream lets you search codes or filter by quarter to inspect every timestamped play.",
+      "zoom": 1.3,
+      "postHoldMs": 550,
+      "followUpActions": [
+        {
+          "selector": "#event-explorer",
+          "action": "focus",
+          "scrollIntoView": "center",
+          "calloutBadge": "5 · TIMESTAMPED PLAYS",
+          "preClickHoldMs": 400
+        }
+      ]
+    }
+  ]
+}
