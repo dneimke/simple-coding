@@ -36,7 +36,13 @@ const findReviewButton = (card) => getActions(card).find(el => el.textContent ==
 const getMenuParts = (card) => {
     const wrapper = getActions(card).find(el => el.className === 'saved-game-more');
     const [toggle, menu] = wrapper.append.mock.calls[0];
-    return { toggle, menu, items: menu.append.mock.calls[0] };
+    const children = menu.append.mock.calls[0];
+    return {
+        toggle,
+        menu,
+        items: children.filter(el => el.tagName === 'BUTTON'),
+        dividers: children.filter(el => el.tagName === 'HR')
+    };
 };
 
 const findMenuItem = (card, text) => getMenuParts(card).items.find(el => el.textContent === text);
@@ -136,24 +142,24 @@ describe('Export XML Functionality', () => {
         document.body.removeChild = jest.fn();
     });
 
-    test('Export for Sportscode is an item in the More menu', () => {
+    test('Export events is an item in the More menu', () => {
         const card = createGameCard({
             game: mockGame,
             index: 0,
             ...mockHandlers
         });
 
-        expect(findMenuItem(card, 'Export for Sportscode')).toBeDefined();
+        expect(findMenuItem(card, 'Export events')).toBeDefined();
     });
 
-    test('Export for Sportscode click should generate XML file and trigger download', () => {
+    test('Export events click should generate XML file and trigger download', () => {
         const card = createGameCard({
             game: mockGame,
             index: 0,
             ...mockHandlers
         });
 
-        const exportButton = findMenuItem(card, 'Export for Sportscode');
+        const exportButton = findMenuItem(card, 'Export events');
 
         // Simulate click on export button
         const mockStopPropagation = jest.fn();
@@ -222,13 +228,13 @@ describe('Saved game actions', () => {
         expect(reviewBtnCall[0].type).toBe('secondary');
     });
 
-    test('the row shows Review, Sequences, and the More toggle', () => {
+    test('the row shows Review, Key Sequences, and the More toggle', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
 
         const actions = getActions(card);
         expect(actions).toHaveLength(3);
         expect(actions[0].textContent).toBe('Review');
-        expect(actions[1].textContent).toBe('Sequences');
+        expect(actions[1].textContent).toBe('Key Sequences');
         expect(actions[2].className).toBe('saved-game-more');
     });
 
@@ -248,24 +254,45 @@ describe('Saved game actions', () => {
         expect(findReviewButton(card)).toBeUndefined();
     });
 
-    test('the menu starts hidden and lists Continue coding, View log, Export for Sportscode, Edit match, Delete', () => {
-        const card = createGameCard({ game, index: 0, ...handlers });
+    test('the menu starts hidden and lists grouped actions with dividers', () => {
+        const onMatchReport = jest.fn();
+        const card = createGameCard({ game, index: 0, ...handlers, onMatchReport });
 
-        const { toggle, menu, items } = getMenuParts(card);
+        const { toggle, menu, items, dividers } = getMenuParts(card);
         expect(menu.className).toContain('hidden');
         expect(toggle.setAttribute).toHaveBeenCalledWith('aria-expanded', 'false');
         expect(toggle.setAttribute).toHaveBeenCalledWith('aria-label', 'More actions for Test Team vs Opponent');
         expect(items.map(item => item.textContent)).toEqual([
             'Continue coding',
+            'Match report',
             'View log',
-            'Export for Sportscode',
+            'Export events',
             'Edit match',
             'Delete'
         ]);
+        expect(dividers).toHaveLength(2);
         expect(findMenuItem(card, 'Delete').className).toContain('saved-game-menu-item-danger');
     });
 
-    test('elevated Sequences button calls onSequenceTrial and stops propagation', () => {
+    test('omits leading or consecutive dividers when optional open-group handlers are absent', () => {
+        const card = createGameCard({
+            game,
+            index: 0,
+            onSelect: handlers.onSelect,
+            onRename: handlers.onRename,
+            onDelete: handlers.onDelete
+        });
+
+        const { items, dividers } = getMenuParts(card);
+        expect(items.map(item => item.textContent)).toEqual([
+            'Export events',
+            'Edit match',
+            'Delete'
+        ]);
+        expect(dividers).toHaveLength(1);
+    });
+
+    test('elevated Key Sequences button calls onSequenceTrial and stops propagation', () => {
         const card = createGameCard({ game, index: 0, ...handlers });
         const actions = card.append.mock.calls[0].find(el => el.className === 'saved-game-actions');
         const seqBtn = actions.append.mock.calls[0].find(el => el.className?.includes('saved-game-sequences'));
@@ -275,6 +302,18 @@ describe('Saved game actions', () => {
         seqBtn.onclick({ stopPropagation });
         expect(stopPropagation).toHaveBeenCalled();
         expect(handlers.onSequenceTrial).toHaveBeenCalled();
+    });
+
+    test('Match report is in the More menu and calls onMatchReport', () => {
+        const onMatchReport = jest.fn();
+        const card = createGameCard({ game, index: 0, ...handlers, onMatchReport });
+        const reportItem = findMenuItem(card, 'Match report');
+        expect(reportItem).toBeDefined();
+
+        const stopPropagation = jest.fn();
+        reportItem.onclick({ stopPropagation });
+        expect(stopPropagation).toHaveBeenCalled();
+        expect(onMatchReport).toHaveBeenCalledTimes(1);
     });
 
     test('the toggle opens and closes the menu', () => {
@@ -309,13 +348,13 @@ describe('Saved game actions', () => {
         expect(findMenuItem(card, 'View log')).toBeUndefined();
     });
 
-    test('Add Events from File… is listed when onAppendXml handler is provided', () => {
+    test('Import events… is listed when onAppendXml handler is provided', () => {
         const onAppendXml = jest.fn();
         const card = createGameCard({ game, index: 0, ...handlers, onAppendXml });
-        expect(findMenuItem(card, 'Add Events from File…')).toBeDefined();
+        expect(findMenuItem(card, 'Import events…')).toBeDefined();
 
         const stopPropagation = jest.fn();
-        findMenuItem(card, 'Add Events from File…').onclick({ stopPropagation });
+        findMenuItem(card, 'Import events…').onclick({ stopPropagation });
         expect(stopPropagation).toHaveBeenCalled();
         expect(onAppendXml).toHaveBeenCalled();
     });
@@ -385,16 +424,16 @@ describe('Saved game actions', () => {
         document.getElementById = origGetElementById;
     });
 
-    test('renders Report as a primary card button without duplicating Match Report in the overflow menu', () => {
+    test('renders Match report in the overflow menu rather than as a primary card button', () => {
         const onMatchReport = jest.fn();
         const cardWithReport = createGameCard({ game, index: 0, ...handlers, onMatchReport });
         const reportBtn = getActions(cardWithReport).find(el => el.textContent === 'Report');
 
-        expect(reportBtn).toBeDefined();
-        expect(findMenuItem(cardWithReport, 'Match Report')).toBeUndefined();
+        expect(reportBtn).toBeUndefined();
+        expect(findMenuItem(cardWithReport, 'Match report')).toBeDefined();
 
         const cardWithoutReport = createGameCard({ game, index: 0, ...handlers });
         expect(getActions(cardWithoutReport).find(el => el.textContent === 'Report')).toBeUndefined();
-        expect(findMenuItem(cardWithoutReport, 'Match Report')).toBeUndefined();
+        expect(findMenuItem(cardWithoutReport, 'Match report')).toBeUndefined();
     });
 });

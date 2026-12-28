@@ -15,7 +15,7 @@ describe('createGameCard', () => {
         onDelete: jest.fn()
     });
 
-    test('renders Review and Report primary buttons and plain-English overflow menu without duplicate Match Report', () => {
+    test('renders Review and Key Sequences primary buttons and grouped overflow menu with Match report', () => {
         const card = createGameCard({
             game: {
                 id: 'g-1',
@@ -28,20 +28,22 @@ describe('createGameCard', () => {
         });
 
         expect(card.querySelector('.saved-game-review')?.textContent).toContain('Review');
-        expect(card.querySelector('.saved-game-sequences')?.textContent).toContain('Sequences');
-        expect(card.querySelector('.saved-game-report')?.textContent).toContain('Report');
+        expect(card.querySelector('.saved-game-sequences')?.textContent).toContain('Key Sequences');
+        expect(card.querySelector('.saved-game-sequences .fa-flask')).toBeNull();
+        expect(card.querySelector('.saved-game-report')).toBeNull();
 
         const menuItems = Array.from(card.querySelectorAll('.saved-game-menu-item')).map(el => el.textContent.trim());
-        expect(menuItems).not.toContain('Match Report');
         expect(menuItems).not.toContain('Sequence trial');
         expect(menuItems).toEqual([
             'Continue coding',
+            'Match report',
             'View log',
-            'Add Events from File…',
-            'Export for Sportscode',
+            'Import events…',
+            'Export events',
             'Edit match',
             'Delete'
         ]);
+        expect(card.querySelectorAll('.saved-game-menu-divider')).toHaveLength(2);
 
         const metaText = card.querySelector('.saved-game-meta-row')?.textContent || '';
         expect(metaText).toContain('2 events');
