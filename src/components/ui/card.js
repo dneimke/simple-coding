@@ -74,7 +74,16 @@ const createGameMenu = (title, items) => {
         }
     };
 
-    const menuItems = items.map(({ text, onClick, danger, icon }) => {
+    const menuItems = [];
+    const menuNodes = items.map((entry) => {
+        if (entry.divider) {
+            const divider = document.createElement('hr');
+            divider.className = 'saved-game-menu-divider';
+            divider.setAttribute('role', 'separator');
+            return divider;
+        }
+
+        const { text, onClick, danger, icon } = entry;
         const item = document.createElement('button');
         item.type = 'button';
         item.className = danger ? 'saved-game-menu-item saved-game-menu-item-danger' : 'saved-game-menu-item';
@@ -92,6 +101,7 @@ const createGameMenu = (title, items) => {
             closeGameMenu();
             onClick(e);
         };
+        menuItems.push(item);
         return item;
     });
 
@@ -104,7 +114,7 @@ const createGameMenu = (title, items) => {
         if (next >= 0) menuItems[next].focus();
     };
 
-    menu.append(...menuItems);
+    menu.append(...menuNodes);
     wrapper.append(toggle, menu);
     return wrapper;
 };
@@ -443,6 +453,11 @@ function exportGameXmlWithPrompt(game, index) {
     }
 }
 
+function joinMenuGroups(groups) {
+    const nonEmpty = groups.filter(group => group.length > 0);
+    return nonEmpty.flatMap((group, idx) => (idx > 0 ? [{ divider: true }, ...group] : group));
+}
+
 function createGameCardActions(game, title, index, handlers) {
     const { onSelect, onMatchReport, onContinueCoding, onSequenceTrial, onViewLog, onAppendXml, onRename, onDelete } = handlers;
     const reviewButton = onSelect ? createButton({
@@ -457,9 +472,9 @@ function createGameCardActions(game, title, index, handlers) {
     }) : null;
 
     const sequencesButton = onSequenceTrial ? createButton({
-        text: 'Sequences',
+        text: 'Key Sequences',
         type: 'secondary',
-        icon: '<i class="fas fa-flask" aria-hidden="true"></i>',
+        icon: '<i class="fas fa-route" aria-hidden="true"></i>',
         className: 'saved-game-sequences',
         onClick: (e) => {
             e.stopPropagation();
@@ -467,29 +482,27 @@ function createGameCardActions(game, title, index, handlers) {
         }
     }) : null;
 
-    const reportButton = onMatchReport ? createButton({
-        text: 'Report',
-        type: 'secondary',
-        icon: '<i class="fas fa-chart-pie" aria-hidden="true"></i>',
-        className: 'saved-game-report',
-        onClick: (e) => {
-            e.stopPropagation();
-            onMatchReport(e);
-        }
-    }) : null;
+    const openGroup = [
+        onContinueCoding && { text: 'Continue coding', icon: 'fa-video', onClick: onContinueCoding },
+        onMatchReport && { text: 'Match report', icon: 'fa-chart-pie', onClick: onMatchReport },
+        onViewLog && { text: 'View log', icon: 'fa-list-ul', onClick: onViewLog }
+    ].filter(Boolean);
 
-    const menu = createGameMenu(title, [
-        onContinueCoding && { text: 'Continue coding', onClick: onContinueCoding },
-        onViewLog && { text: 'View log', onClick: onViewLog },
-        onAppendXml && { text: 'Add Events from File…', onClick: onAppendXml },
-        { text: 'Export for Sportscode', onClick: () => exportGameXmlWithPrompt(game, index) },
-        { text: 'Edit match', onClick: onRename },
-        { text: 'Delete', onClick: onDelete, danger: true }
-    ].filter(Boolean));
+    const dataGroup = [
+        onAppendXml && { text: 'Import events…', icon: 'fa-file-import', onClick: onAppendXml },
+        { text: 'Export events', icon: 'fa-file-export', onClick: () => exportGameXmlWithPrompt(game, index) }
+    ].filter(Boolean);
+
+    const manageGroup = [
+        { text: 'Edit match', icon: 'fa-pen', onClick: onRename },
+        { text: 'Delete', icon: 'fa-trash', onClick: onDelete, danger: true }
+    ];
+
+    const menu = createGameMenu(title, joinMenuGroups([openGroup, dataGroup, manageGroup]));
 
     const actions = document.createElement('div');
     actions.className = 'saved-game-actions';
-    actions.append(...[reviewButton, sequencesButton, reportButton, menu].filter(Boolean));
+    actions.append(...[reviewButton, sequencesButton, menu].filter(Boolean));
     return actions;
 }
 
