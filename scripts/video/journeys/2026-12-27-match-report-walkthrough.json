@@ -113,6 +113,7 @@
       "caption": "KPI split bars & Q1–Q4 breakdown.",
       "narration": "Next, Head-to-Head KPIs compare event share with split bars, while Period Breakdown tracks Shots and PCs across Q1 to Q4.",
       "zoom": 1,
+      "preClickHoldMs": 4600,
       "postHoldMs": 550,
       "followUpActions": [
         {
@@ -120,7 +121,8 @@
           "action": "focus",
           "scrollIntoView": "start",
           "calloutBadge": "3 · Q1–Q4 BREAKDOWN",
-          "preClickHoldMs": 2200
+          "preClickHoldMs": 400,
+          "keepHighlightAfterClick": true
         }
       ]
     },
