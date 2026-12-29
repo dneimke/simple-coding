@@ -45,6 +45,7 @@ import { initCloudSyncController } from './components/ui/cloudSyncController.js'
 import { cloudSyncService } from './services/cloudSyncService.js';
 import { gameStorageManager } from './services/gameStorageManager.js';
 import { openMatchReport } from './utils/matchReportGenerator.js';
+import { convertGameEvents } from './utils/sportscodeConverter.js';
 let liveChordEngine = null;
 
 function initLiveChordEngine() {
@@ -264,6 +265,46 @@ function getSavedGamesSearchElements() {
     return { searchInput, searchQuery };
 }
 
+function persistGameEventsUpdate(index, events, metadata, successMessage) {
+    const updated = gameStorageManager.updateGame(index, { events, metadata });
+    if (updated !== true && !updated?.success) {
+        notificationService.notify('Could not update match events.', 'error');
+        return;
+    }
+    notificationService.notify(successMessage, 'success');
+    renderSavedGames();
+}
+
+function buildConvertedMetadata(game, originalEvents) {
+    const base = (game?.metadata && typeof game.metadata === 'object') ? game.metadata : {};
+    const preserved = Array.isArray(base.originalEvents) ? base.originalEvents : originalEvents;
+    return { ...base, originalEvents: preserved };
+}
+
+function handleAutoConvertGame(game, index) {
+    const result = convertGameEvents(game);
+    if (!result.converted) {
+        notificationService.notify(result.reason || 'Could not recognize these event labels automatically.', 'warning');
+        return;
+    }
+
+    const modeLabel = result.hasZones ? 'Full zones' : 'Basic tags';
+    persistGameEventsUpdate(
+        index,
+        result.events,
+        buildConvertedMetadata(game, result.originalEvents),
+        `Converted ${result.mappedCount} events (${modeLabel}). Original events kept for restore.`
+    );
+}
+
+function handleRestoreOriginalEvents(game, index) {
+    const existingMeta = game?.metadata;
+    if (!existingMeta || !Array.isArray(existingMeta.originalEvents)) return;
+
+    const { originalEvents, ...restMeta } = existingMeta;
+    persistGameEventsUpdate(index, originalEvents, restMeta, 'Restored original imported events.');
+}
+
 function buildSavedGameCard(game, index) {
     return createGameCard({
         game,
@@ -289,6 +330,8 @@ function buildSavedGameCard(game, index) {
                 appendXmlFileInput.click();
             }
         },
+        onAutoConvert: handleAutoConvertGame,
+        onRestoreOriginal: handleRestoreOriginalEvents,
         onRename: () => handleRenameSavedGame(game, index),
         onDelete: () => {
             if (notificationService.confirm('Are you sure you want to delete this saved game?')) {

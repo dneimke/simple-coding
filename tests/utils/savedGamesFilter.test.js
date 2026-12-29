@@ -47,6 +47,15 @@ describe('filterSavedGames', () => {
         ]);
     });
 
+    it('matches both raw filename tokens and humanized title/competition tags', () => {
+        const importedGames = [
+            { id: 'imp-1', teams: 'h1m 20261121 fire v hcm converted' }
+        ];
+        expect(filterSavedGames(importedGames, 'h1m')).toHaveLength(1);
+        expect(filterSavedGames(importedGames, 'Fire vs HCM')).toHaveLength(1);
+        expect(filterSavedGames(importedGames, 'converted')).toHaveLength(1);
+    });
+
     it('returns an empty array when nothing matches or input is invalid', () => {
         expect(filterSavedGames(sampleGames, 'nonexistent')).toEqual([]);
         expect(filterSavedGames([], 'pride')).toEqual([]);

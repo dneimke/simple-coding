@@ -1,3 +1,5 @@
+import { parseMatchDisplayInfo } from './gameUtils.js';
+
 export const DEFAULT_SAVED_GAMES_WINDOW = 15;
 
 /**
@@ -56,10 +58,10 @@ export function filterSavedGames(games, query) {
 
     return indexedGames.filter(({ game, index }) => {
         const record = /** @type {any} */ (game || {});
-        const title = record.teams ? String(record.teams) : `Game ${index + 1}`;
+        const { title, competition, rawTitle } = parseMatchDisplayInfo(record, index);
         const team1Name = record.team1 && record.team1.name ? String(record.team1.name) : '';
         const team2Name = record.team2 && record.team2.name ? String(record.team2.name) : '';
-        const searchable = `${title} ${team1Name} ${team2Name}`.toLowerCase();
+        const searchable = `${title} ${competition || ''} ${rawTitle} ${team1Name} ${team2Name}`.toLowerCase();
         return searchable.includes(normalizedQuery);
     });
 }
