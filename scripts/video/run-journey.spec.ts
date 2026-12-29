@@ -721,6 +721,10 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
     } finally {
         await browser.close();
         await new Promise<void>((resolve) => server.close(() => resolve()));
-        fs.rmSync(path.join(ROOT_DIR, 'test-results'), { recursive: true, force: true });
+        try {
+            fs.rmSync(path.join(ROOT_DIR, 'test-results'), { recursive: true, force: true });
+        } catch {
+            // Windows may hold a handle on test-results until Playwright exits
+        }
     }
 });

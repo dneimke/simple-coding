@@ -37,7 +37,9 @@ const PRONUNCIATION_RULES = [
     [/\bASC\b/g, 'attacking circle'],
     [/\bAPS\b/g, 'penalty stroke'],
     [/\b1v1\b/gi, 'one v one'],
-    [/\bQ([1-4])\b/g, 'quarter $1']
+    [/\bQ([1-4])\b/g, 'quarter $1'],
+    [/\bKPIs\b/g, 'K P eyes'],
+    [/\bKPI\b/g, 'K P I']
 ];
 
 /**

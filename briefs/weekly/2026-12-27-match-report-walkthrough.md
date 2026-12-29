@@ -2,11 +2,17 @@
 
 - **Date:** 2026-12-27
 - **Slug / Output:** `2026-12-27-match-report-walkthrough` → `output/clips/2026-12-27-match-report-walkthrough-reel.mp4`
+- **Format:** `portrait` (`390×844` mobile)
 - **Target App / Route:** `/index.html#saved-games?mock=sample` (opens Match Report in a new tab)
 - **Title:** Match Report Walkthrough
 - **Subtitle:** Home Page to Analytics Dossier · 4 Key Sections
 - **Target Runtime:** ~35–45s (max 60s)
 - **Product Friction:** Friction 3 (Post-match assembly) — one-tap interactive analytics dossier and shareable HTML/PDF export from any saved match
+
+## Product Story & Framing Notes (Before Writing Shots)
+- **What's automatic:** Match Report generates the Scoreboard, Head-to-Head KPIs, Period Breakdown (`Q1`–`Q4`), Attacking Momentum Timeline, and searchable Event Stream automatically from any coded match.
+- **Why each control matters:** `Match report` (in `⋮`) replaces manual post-match spreadsheet assembly; `Save HTML` and `Print / PDF` export a standalone dossier for players and coaches.
+- **Framing / avoid:** Spend dedicated time scrolling through Head-to-Head Match KPIs (`main > section:nth-of-type(2)`) so the proportional split bars and `Q1`–`Q4` cards are clearly readable—don't skip past them straight to Momentum.
 
 ## Hook (2–3s)
 - **Narration:** "Turn any saved match into an interactive analytics dossier in one tap—no spreadsheets required."
@@ -27,8 +33,8 @@
    - **Caption:** "Scoreboard Card: final score and teams."
 
 3. **Step 3 — KPIs & Quarters**
-   - **Action / Target:** Scroll to Head-to-Head Match KPIs and Period Breakdown, calling out the proportional split bars and `Q1`–`Q4` quarter cards
-   - **Selector hint:** `main > section:nth-of-type(2)`
+   - **Action / Target:** Scroll directly to `main > section:nth-of-type(2)` (Head-to-Head Match KPIs) and hold/pan through the proportional split bars before showing the `Q1`–`Q4` Period Breakdown cards (`main > section:nth-of-type(3)`).
+   - **Selector hint:** `main > section:nth-of-type(2)` (`followUpActions`: focus `main > section:nth-of-type(3)`)
    - **Narration:** "Next, Head-to-Head KPIs compare event share with split bars, while Period Breakdown tracks Shots and PCs across Q1 to Q4."
    - **Caption:** "KPI split bars & Q1–Q4 breakdown."
 

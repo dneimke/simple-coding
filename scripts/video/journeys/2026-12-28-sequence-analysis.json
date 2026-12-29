@@ -1,64 +1,121 @@
 {
   "$schema": "./journey.schema.json",
   "id": "2026-12-28-sequence-analysis",
-  "title": "Sequence Analysis",
-  "subtitle": "Counter vs Build-Up · Instant Clip Cutlists",
+  "title": "Key Sequences",
+  "subtitle": "Counter vs Build-Up · Sequence Strip & Clip Metadata",
   "format": "portrait-desktop",
-  "url": "/spike/sequences/index.html",
-  "hookNarration": "Stop scrubbing through an entire match just to find your counter-attacks and circle entries.",
-  "hookCaption": "Find every counter-attack in seconds.",
-  "outroNarration": "Every counter-attack isolated and ready to share with your squad in seconds.",
-  "outroCaption": "Isolated & ready to share.",
+  "url": "/index.html#saved-games",
+  "capturePopupsInSameTab": true,
+  "seedState": {
+    "teams": [
+      { "code": "FIRE", "color": "red" },
+      { "code": "TIGERS", "color": "yellow" }
+    ],
+    "savedGames": [
+      {
+        "id": "sample-game",
+        "name": "FIRE vs TIGERS",
+        "teams": "FIRE vs TIGERS",
+        "teamColors": ["red", "yellow"],
+        "timestamp": "2026-10-20T10:00:00.000Z",
+        "events": [
+          { "event": "FIRE BW1", "timeMs": 60000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE A25E", "timeMs": 64000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 68000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE SHOT", "timeMs": 72000, "isTeam1": true, "lead": 4, "lag": 8 },
+          { "event": "TIGERS OH", "timeMs": 180000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS A25E", "timeMs": 186000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "TIGERS CE", "timeMs": 190000, "isTeam1": false, "lead": 4, "lag": 6 },
+          { "event": "FIRE BW2", "timeMs": 300000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 312000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE BW1", "timeMs": 420000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 424000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE GOAL", "timeMs": 428000, "isTeam1": true, "lead": 5, "lag": 10, "favorite": true }
+        ]
+      }
+    ]
+  },
+  "hookNarration": "Simple Coding automatically generates key sequences from your coded matches—every outcome from counter-attacks or build-up play.",
+  "hookCaption": "Auto-generated key sequences.",
+  "outroNarration": "Every key sequence classified, refined with feedback, and ready for automated clip generation.",
+  "outroCaption": "Key sequences, ready to clip.",
   "outro": {
     "focusSelector": "#active-sequence-strip",
     "stepTitle": "✓ Ready",
-    "calloutBadge": "✓ READY TO SHARE",
-    "caption": "Isolated & ready to share.",
+    "calloutBadge": "✓ READY TO CLIP",
+    "caption": "Key sequences, ready to clip.",
     "zoom": 1.35,
     "postHoldMs": 550
   },
   "steps": [
     {
-      "selector": "#sequence-stats-btn",
+      "selector": ".saved-game-card .saved-game-sequences",
       "action": "click",
-      "stepTitle": "1 · Stats",
-      "calloutBadge": "1 · OPEN STATS",
-      "caption": "Compare Counter vs Build-Up stats.",
-      "narration": "Open Stats to compare circle and twenty-five-metre entries across counter-attacks and build-up play.",
-      "zoom": 1.65,
-      "postHoldMs": 520,
-      "waitForSelectorAfter": "#sequence-stats-panel"
+      "stepTitle": "1 · Open",
+      "calloutBadge": "1 · KEY SEQUENCES",
+      "caption": "Open Key Sequences from Matches.",
+      "narration": "From your Matches home page, tap Key Sequences on any saved match to jump straight into sequence analysis.",
+      "zoom": 1.45,
+      "postHoldMs": 500,
+      "waitForSelectorAfter": "#sequence-list",
+      "followUpActions": [
+        {
+          "selector": "#sequence-list",
+          "action": "focus",
+          "calloutBadge": "1 · SEQUENCE LIST",
+          "preClickHoldMs": 200
+        }
+      ]
     },
     {
       "selector": "#filter-origin",
       "action": "select",
       "value": "Counter",
       "stepTitle": "2 · Filter",
-      "calloutBadge": "2 · FILTER COUNTER",
-      "caption": "Filter to Counter attacks only.",
-      "narration": "Next, filter by Counter origin to isolate every fast-break transition in one clean list.",
-      "zoom": 1.75,
-      "postHoldMs": 520
+      "calloutBadge": "2 · FILTER ORIGIN",
+      "caption": "Filter by Counter or Build-Up.",
+      "narration": "Filter your key sequences by counter-attacks or build-up play—here we'll choose Counter to focus on fast-break sequences.",
+      "zoom": 1.65,
+      "postHoldMs": 500
     },
     {
       "selector": "#sequence-list .entry-row:nth-of-type(1)",
       "action": "click",
-      "stepTitle": "3 · Jump",
-      "calloutBadge": "3 · INSPECT PLAY",
-      "caption": "Click any row to jump to the play.",
-      "narration": "Click any sequence row to jump straight to that play and inspect the full attack chain.",
-      "zoom": 1.65,
+      "stepTitle": "3 · Strip",
+      "calloutBadge": "3 · SEQUENCE STRIP",
+      "caption": "See the sequence definition & chain.",
+      "narration": "Click any row to open the sequence strip—it shows how the attack was defined, its start lead window, and the full event chain.",
+      "zoom": 1.45,
       "postHoldMs": 520,
       "waitForSelectorAfter": "#active-sequence-strip"
     },
     {
-      "selector": "#export-sequences-btn",
+      "selector": "#active-sequence-strip #video-flag-btn",
       "action": "click",
-      "stepTitle": "4 · Export",
-      "calloutBadge": "4 · EXPORT CUTLIST",
-      "caption": "Export your filtered clip cutlist.",
-      "narration": "Hit Export Clip Cutlist to bundle every filtered sequence into a shareable highlight list.",
-      "zoom": 1.7,
+      "stepTitle": "4 · Flag",
+      "calloutBadge": "4 · FLAG & TRAIN",
+      "caption": "Flag clips to train the system.",
+      "narration": "Spot a sequence that needs tuning? Hit Flag on the strip to send feedback and help teach the system to improve its results.",
+      "zoom": 1.05,
+      "postHoldMs": 500,
+      "waitForSelectorAfter": "#sequence-feedback-modal",
+      "followUpActions": [
+        {
+          "selector": "#sequence-feedback-modal button[type=\"submit\"]",
+          "action": "click",
+          "calloutBadge": "4 · SAVE FEEDBACK",
+          "preClickHoldMs": 350
+        }
+      ]
+    },
+    {
+      "selector": "#active-sequence-strip #active-download-btn",
+      "action": "click",
+      "stepTitle": "5 · Download",
+      "calloutBadge": "5 · CLIP METADATA",
+      "caption": "Export metadata for auto-clipping.",
+      "narration": "Then hit Download on the strip to export the clip metadata—ready to automate video clip generation from your source video.",
+      "zoom": 1.3,
       "postHoldMs": 550,
       "keepHighlightAfterClick": true
     }

@@ -24,7 +24,14 @@ Create a concise, shoot-ready Markdown brief in `briefs/weekly/YYYY-MM-DD-<slug>
    - Inspect the target view (`src/index.html`, `src/timeline-video.html`, or component JS) before writing selector hints.
    - Never invent selectors or UI copy that doesn't exist in the app.
 
-4. **Author `briefs/weekly/YYYY-MM-DD-<slug>.md`:**
+4. **Grill on Product Story & Framing (`ask_question`):**
+   - Unless the user already spelled out all details, ask **2–4 quick, high-signal questions** via `ask_question` (with `(Recommended)` options) to surface nuances that code inspection alone misses:
+     - **Target format (`portrait` vs `portrait-desktop`):** Explicitly confirm whether the reel should be recorded in `portrait` (`390×844` mobile phone bezel) or `portrait-desktop` (`1280×800` desktop bezel with pan/zoom)—never guess silently.
+     - **What's automatic vs. manual:** Ensure the Hook captures what the system generates or infers automatically.
+     - **Non-obvious control intent:** Clarify buttons whose real purpose goes beyond their tooltip (e.g., `Flag` = train the system, `Download` = export metadata for automated clipping).
+     - **Dwell time, empty states & pronunciation:** Confirm which sections need extra screen time, which empty/unseeded elements to skip, and any new acronyms (`KPIs`, etc.) to add to `scripts/video/generate-voiceover.mjs`.
+
+5. **Author `briefs/weekly/YYYY-MM-DD-<slug>.md`:**
    - **Choose `Format` (`portrait` vs `portrait-desktop`):**
      - Default to `portrait` (`390×844` mobile) for sideline/mobile workflows.
      - Use `portrait-desktop` (`1280×800` desktop inside the `1080×1920` Reel canvas) when the user asks for desktop mode or when the feature is desktop-first (e.g., `spikes/sequences/`, multi-pane Match Review / Video Coding, dense tables or timelines).
@@ -34,5 +41,5 @@ Create a concise, shoot-ready Markdown brief in `briefs/weekly/YYYY-MM-DD-<slug>
    - **Punchy On-Screen `Caption`:** Keep `Caption` to ≤ 8 words so it fits cleanly in the `820px` caption bar.
    - End with a clear **Outro / Payoff** (e.g., opening `Log → Recent`, `Statistics`, or `Presentation Mode` to show the result).
 
-5. **Handoff:**
+6. **Handoff:**
    - Present the saved brief path and offer to run the `video-producer` subagent (`.cursor/skills/video-producer-instagram/SKILL.md`) to render `output/clips/YYYY-MM-DD-<slug>-reel.mp4`.

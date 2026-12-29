@@ -8,6 +8,11 @@
 - **Subtitle:** <Context line, e.g. Adelaide Fire vs NSW Pride · Single-Pass Capture>
 - **Target Runtime:** ~25–45s (max 60s)
 
+## Product Story & Framing Notes (Before Writing Shots)
+- **What's automatic:** <What does the system generate or infer automatically so the coach doesn't have to?>
+- **Why each control matters:** <Clarify any non-obvious button intent beyond its tooltip, e.g. `Flag` = train the system with feedback, `Download` = export metadata for automated clipping>
+- **Framing / avoid:** <Post-navigation focus targets and empty states to skip, e.g. focus `#sequence-list` rather than an unseeded video player>
+
 ## Hook (1.5–2.5s)
 - **Narration:** "<One punchy sentence stating the pain removed or speed gained.>"
 - **Caption:** "<Same or shorter hook caption>"
