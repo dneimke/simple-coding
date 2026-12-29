@@ -114,12 +114,24 @@ const createGameMenu = (title, items) => {
             return divider;
         }
 
-        const { text, onClick, danger, icon } = entry;
+        const { text, subtitle, disabled, onClick, danger, icon } = entry;
         const item = document.createElement('button');
         item.type = 'button';
         item.className = danger ? 'saved-game-menu-item saved-game-menu-item-danger' : 'saved-game-menu-item';
         item.setAttribute('role', 'menuitem');
-        item.textContent = text;
+        if (subtitle) {
+            const textWrap = document.createElement('span');
+            textWrap.className = 'saved-game-menu-text';
+            const labelEl = document.createElement('span');
+            labelEl.textContent = text;
+            const subEl = document.createElement('span');
+            subEl.className = 'saved-game-menu-subtitle';
+            subEl.textContent = subtitle;
+            textWrap.append(labelEl, subEl);
+            item.append(textWrap);
+        } else {
+            item.textContent = text;
+        }
         if (icon) {
             const mark = document.createElement('i');
             mark.className = `fas ${icon} saved-game-menu-icon`;
@@ -127,11 +139,18 @@ const createGameMenu = (title, items) => {
             if (item.insertBefore) item.insertBefore(mark, item.firstChild);
             else item.append(mark);
         }
-        item.onclick = (e) => {
-            e.stopPropagation();
-            closeGameMenu();
-            onClick(e);
-        };
+        if (disabled) {
+            item.disabled = true;
+            item.setAttribute('aria-disabled', 'true');
+            item.classList.add('saved-game-menu-item-disabled');
+            item.onclick = (e) => e.stopPropagation();
+        } else {
+            item.onclick = (e) => {
+                e.stopPropagation();
+                closeGameMenu();
+                onClick(e);
+            };
+        }
         menuItems.push(item);
         return item;
     });
@@ -620,7 +639,14 @@ function createGameCardActions(game, title, index, codingFormat, handlers) {
 
     const openGroup = [
         onContinueCoding && { text: 'Continue coding', icon: 'fa-video', onClick: onContinueCoding },
-        onMatchReport && { text: 'Match report', icon: 'fa-chart-pie', onClick: onMatchReport },
+        onMatchReport && (isExternal
+            ? {
+                text: 'Match report',
+                subtitle: 'Requires Matchlib event format',
+                icon: 'fa-chart-pie',
+                disabled: true
+            }
+            : { text: 'Match report', icon: 'fa-chart-pie', onClick: onMatchReport }),
         onViewLog && { text: 'View log', icon: 'fa-list-ul', onClick: onViewLog }
     ].filter(Boolean);
 

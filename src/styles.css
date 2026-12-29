@@ -1988,6 +1988,29 @@ code {
     background-color: var(--color-danger-soft);
 }
 
+.saved-game-menu-item-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.saved-game-menu-item-disabled:hover {
+    background-color: transparent;
+}
+
+.saved-game-menu-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.25;
+}
+
+.saved-game-menu-subtitle {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--color-muted);
+    margin-top: 0.125rem;
+}
+
 @media (pointer: coarse) {
     .saved-game-menu-item {
         min-height: var(--touch-min);

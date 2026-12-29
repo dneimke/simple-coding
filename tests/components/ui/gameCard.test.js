@@ -178,6 +178,11 @@ describe('createGameCard', () => {
         const seqBtn = card.querySelector('.saved-game-sequences');
         expect(seqBtn?.disabled).toBe(true);
 
+        const reportMenuItem = Array.from(card.querySelectorAll('.saved-game-menu-item'))
+            .find(el => el.textContent.includes('Match report'));
+        expect(reportMenuItem?.disabled).toBe(true);
+        expect(reportMenuItem?.textContent).toContain('Requires Matchlib event format');
+
         const infoBtn = card.querySelector('.saved-game-info-btn');
         const popover = card.querySelector('.saved-game-mapping-popover');
         expect(popover?.classList.contains('hidden')).toBe(true);
