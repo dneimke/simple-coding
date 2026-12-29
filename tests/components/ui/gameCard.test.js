@@ -103,7 +103,7 @@ describe('createGameCard', () => {
 
         expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('Sydney vs Melbourne');
         expect(card.querySelector('.saved-game-subtitle')).toBeNull();
-        expect(card.querySelector('.saved-game-fallback-mark')).not.toBeNull();
+        expect(card.querySelector('.saved-game-fallback-mark')?.textContent).toBe('SM');
         expect(card.querySelector('.fa-hockey-puck')).toBeNull();
     });
 

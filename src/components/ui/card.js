@@ -7,7 +7,17 @@ import { generateGameXml, getInvalidEvents } from '../../utils/xmlUtils.js';
 import { calculateNextMenuIndex } from '../../utils/domUtils.js';
 import { detectCodingFormat, parseMatchDisplayInfo } from '../../utils/gameUtils.js';
 
-const FALLBACK_STICK_SVG = '<svg class="saved-game-fallback-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12a6 6 0 0 0 12 0V9"/><circle cx="18" cy="5" r="2"/></svg>';
+function formatTeamMonogram(displayTitle) {
+    const text = String(displayTitle || '').trim();
+    const vsMatch = text.match(/^(.+?)\s+vs\s+(.+)$/i);
+    if (vsMatch) {
+        const c1 = vsMatch[1].replace(/[^A-Za-z0-9]/g, '').charAt(0);
+        const c2 = vsMatch[2].replace(/[^A-Za-z0-9]/g, '').charAt(0);
+        if (c1 && c2) return `${c1}${c2}`.toUpperCase();
+    }
+    const alnum = text.replace(/[^A-Za-z0-9]/g, '');
+    return (alnum.slice(0, 2) || 'ML').toUpperCase();
+}
 
 const CODING_FORMAT_BADGES = {
     'full-zones': {
@@ -284,7 +294,7 @@ function resolveTeamColors(game) {
     return null;
 }
 
-function createGameCardEmblem(game, onSelect) {
+function createGameCardEmblem(game, displayTitle, onSelect) {
     const icon = document.createElement('div');
     icon.className = 'saved-game-icon';
     icon.setAttribute('aria-hidden', 'true');
@@ -300,7 +310,10 @@ function createGameCardEmblem(game, onSelect) {
         });
         icon.appendChild(emblem);
     } else {
-        icon.innerHTML = FALLBACK_STICK_SVG;
+        const monogram = document.createElement('span');
+        monogram.className = 'saved-game-fallback-mark saved-game-monogram';
+        monogram.textContent = formatTeamMonogram(displayTitle);
+        icon.appendChild(monogram);
     }
 
     if (onSelect) {
@@ -652,8 +665,8 @@ export const createGameCard = ({
     const gameCard = document.createElement('div');
     gameCard.className = 'saved-game-card';
 
-    const icon = createGameCardEmblem(game, onSelect);
     const displayInfo = parseMatchDisplayInfo(game, index);
+    const icon = createGameCardEmblem(game, displayInfo.title, onSelect);
     const codingFormat = detectCodingFormat(game);
     const gameDetails = createGameCardDetails(game, displayInfo, codingFormat, onSelect);
     const { actions, mappingPopover } = createGameCardActions(game, displayInfo.title, index, codingFormat, {
