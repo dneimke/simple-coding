@@ -676,19 +676,19 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                         {brandMarkFileName ? (
                             <div
                                 style={{
-                                    width: 118,
-                                    height: 118,
-                                    borderRadius: 30,
+                                    width: 200,
+                                    height: 200,
+                                    borderRadius: 44,
                                     background:
                                         'linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    padding: 12,
-                                    marginBottom: 4,
+                                    padding: 14,
+                                    marginBottom: 8,
                                     border: '2px solid rgba(245, 158, 11, 0.55)',
                                     boxShadow:
-                                        '0 0 36px rgba(245, 158, 11, 0.28), 0 18px 40px rgba(2, 6, 23, 0.6)',
+                                        '0 0 42px rgba(245, 158, 11, 0.30), 0 20px 44px rgba(2, 6, 23, 0.6)',
                                     transform: `scale(${hookLogoScale.toFixed(4)})`
                                 }}
                             >
@@ -776,19 +776,19 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                     {brandMarkFileName ? (
                         <div
                             style={{
-                                width: 148,
-                                height: 148,
-                                borderRadius: 36,
+                                width: 260,
+                                height: 260,
+                                borderRadius: 56,
                                 background:
                                     'linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                padding: 16,
-                                marginBottom: 4,
-                                border: '2px solid rgba(16, 185, 129, 0.65)',
+                                padding: 18,
+                                marginBottom: 10,
+                                border: '3px solid rgba(16, 185, 129, 0.65)',
                                 boxShadow:
-                                    '0 0 44px rgba(16, 185, 129, 0.36), 0 22px 48px rgba(2, 6, 23, 0.68)',
+                                    '0 0 54px rgba(16, 185, 129, 0.38), 0 24px 52px rgba(2, 6, 23, 0.70)',
                                 transform: `scale(${(0.9 + 0.1 * outroProgress).toFixed(4)})`
                             }}
                         >
