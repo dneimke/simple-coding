@@ -265,13 +265,17 @@ function getSavedGamesSearchElements() {
     return { searchInput, searchQuery };
 }
 
+const recentConversionNotices = new Map();
+
 function persistGameEventsUpdate(index, events, metadata, successMessage) {
     const updated = gameStorageManager.updateGame(index, { events, metadata });
     if (updated !== true && !updated?.success) {
         notificationService.notify('Could not update match events.', 'error');
         return;
     }
-    notificationService.notify(successMessage, 'success');
+    if (successMessage) {
+        notificationService.notify(successMessage, 'success');
+    }
     renderSavedGames();
 }
 
@@ -282,18 +286,23 @@ function buildConvertedMetadata(game, originalEvents) {
 }
 
 function handleAutoConvertGame(game, index) {
+    const originalTotal = Array.isArray(game?.events) ? game.events.length : 0;
     const result = convertGameEvents(game);
     if (!result.converted) {
         notificationService.notify(result.reason || 'Could not recognize these event labels automatically.', 'warning');
         return;
     }
 
-    const modeLabel = result.hasZones ? 'Full zones' : 'Basic tags';
+    if (game?.id) {
+        recentConversionNotices.set(game.id, {
+            text: `Converted ${result.mappedCount} of ${originalTotal} events`
+        });
+    }
     persistGameEventsUpdate(
         index,
         result.events,
         buildConvertedMetadata(game, result.originalEvents),
-        `Converted ${result.mappedCount} events (${modeLabel}). Original events kept for restore.`
+        null
     );
 }
 
@@ -301,6 +310,9 @@ function handleRestoreOriginalEvents(game, index) {
     const existingMeta = game?.metadata;
     if (!existingMeta || !Array.isArray(existingMeta.originalEvents)) return;
 
+    if (game?.id) {
+        recentConversionNotices.delete(game.id);
+    }
     const { originalEvents, ...restMeta } = existingMeta;
     persistGameEventsUpdate(index, originalEvents, restMeta, 'Restored original imported events.');
 }
@@ -309,6 +321,10 @@ function buildSavedGameCard(game, index) {
     return createGameCard({
         game,
         index,
+        conversionNotice: game?.id ? (recentConversionNotices.get(game.id) || null) : null,
+        onDismissConversionNotice: () => {
+            if (game?.id) recentConversionNotices.delete(game.id);
+        },
         onSelect: () => {
             window.location.href = `timeline-video.html?game=${encodeURIComponent(game.id)}`;
         },

@@ -1167,8 +1167,106 @@ async function captureSavedGamesWindowSnapshots(browser, baseUrl, results) {
     }
 }
 
+function buildCoverageFormatFixtures() {
+    const partialGame = {
+        id: 'partial-match',
+        teams: 'h1m 20261121 thunder v blaze',
+        timestamp: '2026-11-21T07:00:00.000Z',
+        teamColors: ['navy', 'orange'],
+        events: [
+            { id: 'p1', event: 'THUNDER BS2', timeMs: 10000 },
+            { id: 'p2', event: 'THUNDER CE', timeMs: 25000 },
+            { id: 'p3', event: 'THUNDER SHOT', timeMs: 32000 },
+            { id: 'p4', event: 'BLAZE GOAL', timeMs: 60000 },
+            { id: 'p5', event: 'Custom Press Trigger 1', timeMs: 70000 },
+            { id: 'p6', event: 'Custom Press Trigger 2', timeMs: 80000 },
+            { id: 'p7', event: 'Custom Outlet Shape', timeMs: 90000 },
+            { id: 'p8', event: 'Custom Counter Setup', timeMs: 100000 }
+        ]
+    };
+    const noisyExternalEvents = [
+        ...Array.from({ length: 18 }, (_, i) => ({
+            id: `e${i + 1}`,
+            event: `TIGERS Attacking Transition ${i + 1}`,
+            timeMs: (i + 1) * 5000
+        })),
+        { id: 'e19', event: 'TIGERS SHOT', timeMs: 95000 },
+        { id: 'e20', event: 'FALCONS GOAL', timeMs: 100000 }
+    ];
+    const seededGames = [
+        partialGame,
+        { id: 'external-noisy', teams: 'Tigers vs Falcons', timestamp: '2026-10-12T04:30:00.000Z', events: noisyExternalEvents },
+        {
+            id: 'full-zones-ready',
+            teams: 'h1m 20261121 fire v hcm converted',
+            timestamp: '2026-11-21T07:30:00.000Z',
+            teamColors: ['red', 'navy'],
+            events: [
+                { id: 'z1', event: 'FIRE BS2', timeMs: 10000 },
+                { id: 'z2', event: 'FIRE BW3', timeMs: 20000 },
+                { id: 'z3', event: 'FIRE CE', timeMs: 30000 }
+            ]
+        },
+        {
+            id: 'basic-tags-ready',
+            teams: 'h1w 20261121 fire v hcm',
+            timestamp: '2026-11-21T05:30:00.000Z',
+            teamColors: ['red', 'navy'],
+            events: [
+                { id: 'b1', event: 'FIRE A25E', timeMs: 10000 },
+                { id: 'b2', event: 'HCM SHOT', timeMs: 20000 }
+            ]
+        }
+    ];
+    return { partialGame, seededGames };
+}
+
+async function recordViewportShot(page, name, vp, results) {
+    const file = `${name}-${vp.name}.png`;
+    const filePath = proofPath(file);
+    await page.screenshot({ path: filePath, fullPage: shouldCaptureFullPage(vp) });
+    results.push({ name, viewport: vp.name, size: `${vp.width}x${vp.height}`, file, bytes: fs.statSync(filePath).size });
+}
+
+async function captureCoverageFormatSnapshots(browser, baseUrl, results) {
+    const { partialGame, seededGames } = buildCoverageFormatFixtures();
+    const { parseMatchReportData, generateMatchReportHtml } = await import('../src/utils/matchReportGenerator.js');
+    const reportHtml = generateMatchReportHtml(
+        parseMatchReportData({ events: partialGame.events, title: 'Thunder vs Blaze' })
+    );
+
+    for (const vp of VIEWPORTS) {
+        const context = await browser.newContext({
+            viewport: { width: vp.width, height: vp.height },
+            deviceScaleFactor: CLI_OPTIONS.scale
+        });
+        const page = await context.newPage();
+        await page.addInitScript(games => {
+            localStorage.setItem('fieldHockeyGames_v1', JSON.stringify(games));
+        }, seededGames);
+
+        await page.goto(`${baseUrl}/#saved-games`, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#savedGamesList .saved-game-card');
+        await page.click('#savedGamesList .saved-game-card:first-child .saved-game-info-btn');
+        await page.waitForSelector('#savedGamesList .saved-game-card:first-child .saved-game-mapping-popover:not(.hidden)');
+        await recordViewportShot(page, 'saved-games-card-states', vp, results);
+
+        await page.goto(`${baseUrl}/spike/sequences/?game=partial-match`, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#partial-mapping-banner:not(.hidden)');
+        await recordViewportShot(page, 'sequences-partially-mapped', vp, results);
+
+        const reportPage = await context.newPage();
+        await reportPage.setContent(reportHtml, { waitUntil: 'domcontentloaded' });
+        await reportPage.waitForSelector('#partial-mapping-banner');
+        await recordViewportShot(reportPage, 'match-report-partially-mapped', vp, results);
+
+        await context.close();
+    }
+}
+
 const SNAPSHOT_SUITES = [
     { key: 'saved-games-window', tags: ['saved-games', 'saved-games-expanded'], run: captureSavedGamesWindowSnapshots },
+    { key: 'partially-mapped', tags: ['saved-games', 'sequences', 'partially-mapped', 'match-report'], run: captureCoverageFormatSnapshots },
     { key: 'team-setup', tags: ['team-setup', 'event-capture-team-setup'], run: captureTeamSetupSnapshots },
     { key: 'dropdown', tags: ['dropdown', 'create-match-dropdown'], run: captureDropdownSnapshots },
     { key: 'cloud-sync', tags: ['cloud-sync'], run: captureCloudSyncSnapshots },

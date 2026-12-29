@@ -374,4 +374,54 @@ describe('sequence spike', () => {
         clearBtn.click();
         expect(report.querySelectorAll('.entry-row')).toHaveLength(1);
     });
+
+    test('renders and dismisses caveat banner for partially mapped match and hides it for ready match', () => {
+        document.body.innerHTML = `
+            <div id="partial-mapping-banner" class="partial-mapping-banner hidden" role="status"></div>
+            <div id="saved-games"></div>
+            <div id="report"></div>
+            <p id="status"></p>
+        `;
+        const partialGame = {
+            id: 'partial-1',
+            name: 'Fire vs Tigers',
+            events: [
+                { id: '1', event: 'FIRE CE', timeMs: 1000 },
+                { id: '2', event: 'FIRE SHOT', timeMs: 2000 },
+                { id: '3', event: 'Custom Press 1', timeMs: 3000 },
+                { id: '4', event: 'Custom Press 2', timeMs: 4000 }
+            ]
+        };
+        const readyGame = {
+            id: 'ready-1',
+            name: 'Fire vs Pride',
+            events: [
+                { id: '1', event: 'FIRE BS2', timeMs: 1000 },
+                { id: '2', event: 'FIRE CE', timeMs: 2000 }
+            ]
+        };
+        const storage = {
+            getItem: () => JSON.stringify([partialGame, readyGame])
+        };
+
+        mountSequenceSpike(document, {
+            storage,
+            gameId: 'partial-1',
+            autoLoad: false
+        });
+
+        const banner = document.getElementById('partial-mapping-banner');
+        expect(banner.classList.contains('hidden')).toBe(false);
+        expect(banner.textContent).toContain("Based on 2 of 4 events — 2 custom labels weren't mapped.");
+
+        const closeBtn = banner.querySelector('.partial-mapping-banner-close');
+        expect(closeBtn).not.toBeNull();
+        closeBtn.click();
+        expect(banner.classList.contains('hidden')).toBe(true);
+
+        // Switching to a ready game keeps the banner hidden
+        const buttons = document.querySelectorAll('#saved-games button');
+        buttons[1].click();
+        expect(banner.classList.contains('hidden')).toBe(true);
+    });
 });

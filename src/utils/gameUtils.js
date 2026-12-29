@@ -8,7 +8,13 @@ const KNOWN_ACRONYMS = new Set([
 
 const ZONAL_EVENT_RE = /\b(?:BS[1-4]|BW[1-4])\b/i;
 const ZONAL_LABEL_RE = /\b(?:D25|D30|D50|A50|A25|Zone\s*[1-4])\b/i;
-const CANONICAL_SIMPLE_RE = /(?:^|[\s_])(?:A25E|CE|SHOT|PC|PS|GOAL|CARD|OH|SO|BS|BW|GREEN|YELLOW|RED)(?:$|[\s_])/i;
+const POSSESSION_EVENT_RE = /(?:^|[\s_])(?:BS[1-4]?|BW[1-4]?)(?:$|[\s_])/i;
+const CANONICAL_EVENT_RE = /(?:^|[\s_])(?:BS[1-4]?|BW[1-4]?|A25E|CE|SHOT|PC|PS|GOAL|CARD|OH|SO|GREEN|YELLOW|RED|ASC|GSO|PCA|PCD|UMP|Q[1-4])(?:$|[\s_])/i;
+const STRUCTURAL_EVENT_RE = /^(?:MATCH\s+(?:START|END)|Q[1-4]|UMP)$/i;
+
+const READY_COVERAGE_THRESHOLD = 0.75;
+const PARTIAL_COVERAGE_THRESHOLD = 0.15;
+const ZONE_COVERAGE_THRESHOLD = 0.5;
 
 function formatWordTitleCase(word) {
     if (!word) return '';
@@ -130,23 +136,81 @@ function hasZonalEventLabel(evt) {
     return Array.isArray(evt?.labels) && evt.labels.some(l => ZONAL_LABEL_RE.test(l?.text || ''));
 }
 
+function isRecognizedCanonicalCode(code) {
+    return Boolean(code && (CANONICAL_EVENT_RE.test(code) || STRUCTURAL_EVENT_RE.test(code)));
+}
+
+function hasMeaningfulZoneCoverage(possessionCount, zonalPossessionCount, zonalTotalCount, recognizedCount) {
+    if (possessionCount > 0) {
+        const meetsShare = (zonalPossessionCount / possessionCount) >= ZONE_COVERAGE_THRESHOLD;
+        const meetsFloor = zonalPossessionCount >= 2 || (possessionCount === 1 && zonalPossessionCount === 1);
+        return meetsShare && meetsFloor;
+    }
+    return zonalTotalCount >= 2 || (recognizedCount === 1 && zonalTotalCount === 1);
+}
+
+function countCoverageMetrics(events) {
+    let recognizedCount = 0;
+    let possessionCount = 0;
+    let zonalPossessionCount = 0;
+    let zonalTotalCount = 0;
+
+    for (const evt of events) {
+        const code = typeof evt?.event === 'string' ? evt.event.trim() : '';
+        if (!isRecognizedCanonicalCode(code)) continue;
+
+        recognizedCount += 1;
+        const isZonal = ZONAL_EVENT_RE.test(code) || hasZonalEventLabel(evt);
+        if (isZonal) zonalTotalCount += 1;
+
+        if (POSSESSION_EVENT_RE.test(code)) {
+            possessionCount += 1;
+            if (isZonal) zonalPossessionCount += 1;
+        }
+    }
+
+    return { recognizedCount, possessionCount, zonalPossessionCount, zonalTotalCount };
+}
+
+function classifyCoverageFormat(ratio, metrics) {
+    if (ratio < PARTIAL_COVERAGE_THRESHOLD) return 'external';
+    if (ratio < READY_COVERAGE_THRESHOLD) return 'partially-mapped';
+    const hasZones = hasMeaningfulZoneCoverage(
+        metrics.possessionCount,
+        metrics.zonalPossessionCount,
+        metrics.zonalTotalCount,
+        metrics.recognizedCount
+    );
+    return hasZones ? 'full-zones' : 'basic-tags';
+}
+
 /**
- * Classifies a match's event coding format without mutating it.
+ * Classifies a match's event coding format using recognition and zone coverage,
+ * without mutating the game object.
  *
  * @param {object} game
- * @returns {'full-zones' | 'basic-tags' | 'external' | 'none'}
+ * @returns {{
+ *   format: 'full-zones' | 'basic-tags' | 'partially-mapped' | 'external' | 'none',
+ *   recognizedCount: number,
+ *   totalCount: number,
+ *   coveragePct: number
+ * }}
  */
 export function detectCodingFormat(game) {
     const events = Array.isArray(game?.events) ? game.events : [];
-    if (events.length === 0) return 'none';
+    const totalCount = events.length;
+    if (totalCount === 0) {
+        return { format: 'none', recognizedCount: 0, totalCount: 0, coveragePct: 0 };
+    }
 
-    const codes = events.map(evt => (typeof evt?.event === 'string' ? evt.event : ''));
-    if (codes.some(code => ZONAL_EVENT_RE.test(code))) return 'full-zones';
-
-    const hasCanonical = codes.some(code => CANONICAL_SIMPLE_RE.test(code));
-    if (!hasCanonical) return 'external';
-
-    return events.some(hasZonalEventLabel) ? 'full-zones' : 'basic-tags';
+    const metrics = countCoverageMetrics(events);
+    const ratio = metrics.recognizedCount / totalCount;
+    return {
+        format: classifyCoverageFormat(ratio, metrics),
+        recognizedCount: metrics.recognizedCount,
+        totalCount,
+        coveragePct: Math.round(ratio * 100)
+    };
 }
 
 /**
