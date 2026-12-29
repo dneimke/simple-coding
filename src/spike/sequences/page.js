@@ -3,6 +3,7 @@
  */
 
 import { setupMobileMenu } from '../../utils/domUtils.js';
+import { detectCodingFormat } from '../../utils/gameUtils.js';
 import { analyseGameText, gameLabel, readSavedGames } from './games.js';
 import { renderReport } from './render.js';
 
@@ -41,6 +42,7 @@ export function mountSequenceSpike(doc, options = {}) {
         if (matchTitle) matchTitle.textContent = `Match: ${label}`;
         if (matchDetails) matchDetails.open = false;
         if (matchesModal) matchesModal.classList.add('hidden');
+        renderPartialMappingBanner(doc, report, analysed.game);
         renderReport(report, analysed.game, analysed.result, { mutated: analysed.mutated, storage });
     }
 
@@ -80,6 +82,44 @@ export function mountSequenceSpike(doc, options = {}) {
             }
         }).catch(() => {});
     }
+}
+
+function renderPartialMappingBanner(doc, reportEl, game) {
+    let banner = doc.getElementById('partial-mapping-banner');
+    if (!banner && reportEl?.parentNode) {
+        banner = doc.createElement('div');
+        banner.id = 'partial-mapping-banner';
+        banner.className = 'partial-mapping-banner hidden';
+        banner.setAttribute('role', 'status');
+        reportEl.parentNode.insertBefore(banner, reportEl);
+    }
+    if (!banner) return;
+
+    const info = detectCodingFormat(game);
+    if (info.format !== 'partially-mapped') {
+        banner.classList.add('hidden');
+        banner.replaceChildren();
+        return;
+    }
+
+    const unmapped = Math.max(0, info.totalCount - info.recognizedCount);
+    const labelWord = unmapped === 1 ? "label wasn't" : "labels weren't";
+
+    const textEl = doc.createElement('span');
+    textEl.className = 'partial-mapping-banner-text';
+    textEl.textContent = `Based on ${info.recognizedCount} of ${info.totalCount} events — ${unmapped} custom ${labelWord} mapped.`;
+
+    const closeBtn = doc.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'partial-mapping-banner-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss notice');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => {
+        banner.classList.add('hidden');
+    });
+
+    banner.replaceChildren(textEl, closeBtn);
+    banner.classList.remove('hidden');
 }
 
 function openSavedGame(games, gameId, { showText, showMissing }) {

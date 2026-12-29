@@ -240,4 +240,41 @@ describe('matchReportGenerator', () => {
             URL.createObjectURL = originalCreateObjectURL;
         });
     });
+
+    describe('Partially mapped caveat banner', () => {
+        test('renders quiet dismissible caveat banner for partially mapped matches', () => {
+            const events = [
+                { event: 'FIRE CE', timeMs: 1000 },
+                { event: 'FIRE SHOT', timeMs: 2000 },
+                { event: 'TIGERS GOAL', timeMs: 3000 },
+                { event: 'Custom Press 1', timeMs: 4000 },
+                { event: 'Custom Press 2', timeMs: 5000 },
+                { event: 'Custom Press 3', timeMs: 6000 }
+            ];
+            const data = parseMatchReportData({ events, title: 'FIRE vs TIGERS' });
+            expect(data.codingFormat).toEqual({
+                format: 'partially-mapped',
+                recognizedCount: 3,
+                totalCount: 6,
+                coveragePct: 50
+            });
+            const html = generateMatchReportHtml(data);
+            expect(html).toContain('id="partial-mapping-banner"');
+            expect(html).toContain("Based on 3 of 6 events — 3 custom labels weren't mapped.");
+            expect(html).toContain('id="dismiss-partial-banner-btn"');
+        });
+
+        test('omits caveat banner for ready matches (>= 75% recognized)', () => {
+            const events = [
+                { event: 'FIRE BS2', timeMs: 1000 },
+                { event: 'FIRE CE', timeMs: 2000 },
+                { event: 'TIGERS SHOT', timeMs: 3000 },
+                { event: 'TIGERS GOAL', timeMs: 4000 }
+            ];
+            const data = parseMatchReportData({ events, title: 'FIRE vs TIGERS' });
+            expect(data.codingFormat.format).toBe('full-zones');
+            const html = generateMatchReportHtml(data);
+            expect(html).not.toContain('id="partial-mapping-banner"');
+        });
+    });
 });

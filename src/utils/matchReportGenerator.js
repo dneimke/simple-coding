@@ -5,6 +5,7 @@
  */
 
 import { parseXmlToEvents } from './xmlUtils.js';
+import { detectCodingFormat } from './gameUtils.js';
 
 const STRUCTURAL_CODES = new Set(['Q1', 'Q2', 'Q3', 'Q4', 'PERIOD1', 'PERIOD2', 'UMP', 'UMPIRE', 'TIMEOUT', 'HALF', 'HALFTIME', 'MATCH']);
 
@@ -277,6 +278,8 @@ export function parseMatchReportData({ events = [], xmlContent = '', title = '' 
         };
     });
 
+    const codingFormat = detectCodingFormat({ events: safeEvents });
+
     return {
         title: title || `${team1} vs ${team2}`,
         teams: [team1, team2],
@@ -289,7 +292,8 @@ export function parseMatchReportData({ events = [], xmlContent = '', title = '' 
         momentum,
         events: enrichedEvents,
         totalEvents: enrichedEvents.length,
-        durationSeconds: maxSec
+        durationSeconds: maxSec,
+        codingFormat
     };
 }
 
@@ -297,8 +301,21 @@ export function parseMatchReportData({ events = [], xmlContent = '', title = '' 
  * Generates standalone, responsive HTML report.
  */
 export function generateMatchReportHtml(data) {
-    const { teams, score, kpis, quarters, momentum, events, title } = data;
+    const { teams, score, kpis, quarters, momentum, events, title, codingFormat } = data;
     const [team1, team2] = teams;
+
+    let partialBannerHtml = '';
+    if (codingFormat && codingFormat.format === 'partially-mapped') {
+        const recognized = Number(codingFormat.recognizedCount) || 0;
+        const total = Number(codingFormat.totalCount) || 0;
+        const unmapped = Math.max(0, total - recognized);
+        const labelWord = unmapped === 1 ? "label wasn't" : "labels weren't";
+        partialBannerHtml = `
+    <div id="partial-mapping-banner" role="status" class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-950/30 text-amber-200 text-xs">
+      <span>Based on ${recognized} of ${total} events — ${unmapped} custom ${labelWord} mapped.</span>
+      <button id="dismiss-partial-banner-btn" type="button" aria-label="Dismiss notice" class="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-md text-amber-300/80 hover:text-amber-100 hover:bg-amber-900/40 transition flex-shrink-0">✕</button>
+    </div>`;
+    }
 
     // Compact dataset for table
     const compactEvents = events.map(e => [
@@ -385,7 +402,7 @@ export function generateMatchReportHtml(data) {
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">${partialBannerHtml}
 
     <!-- Scoreboard Card -->
     <section class="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900/90 to-slate-950 p-6 sm:p-8 shadow-xl relative overflow-hidden">
@@ -629,6 +646,15 @@ export function generateMatchReportHtml(data) {
     searchInput.addEventListener('input', filterEvents);
     quarterFilter.addEventListener('change', filterEvents);
     render(COMPACT_EVENTS);
+
+    // Dismiss partial-mapping caveat banner
+    const dismissPartialBtn = document.getElementById('dismiss-partial-banner-btn');
+    const partialBanner = document.getElementById('partial-mapping-banner');
+    if (dismissPartialBtn && partialBanner) {
+      dismissPartialBtn.addEventListener('click', () => {
+        partialBanner.classList.add('hidden');
+      });
+    }
 
     // Download button handler
     const dlBtn = document.getElementById('download-report-btn');

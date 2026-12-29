@@ -53,29 +53,127 @@ describe('parseMatchDisplayInfo', () => {
 });
 
 describe('detectCodingFormat', () => {
-    test('returns none when events are empty or missing', () => {
-        expect(detectCodingFormat({ events: [] })).toBe('none');
-        expect(detectCodingFormat({})).toBe('none');
+    test('returns none with zero counts when events are empty or missing', () => {
+        expect(detectCodingFormat({ events: [] })).toEqual({
+            format: 'none',
+            recognizedCount: 0,
+            totalCount: 0,
+            coveragePct: 0
+        });
+        expect(detectCodingFormat({})).toEqual({
+            format: 'none',
+            recognizedCount: 0,
+            totalCount: 0,
+            coveragePct: 0
+        });
     });
 
-    test('returns full-zones when BS1-BS4 or BW1-BW4 events are present', () => {
-        expect(detectCodingFormat({
-            events: [{ event: 'FIRE BS2', timeMs: 1000 }, { event: 'FIRE CE', timeMs: 2000 }]
-        })).toBe('full-zones');
+    test('returns external when < 15% of events match canonical codes (noisy Hudl export with stray GOAL/SHOT)', () => {
+        const customEvents = Array.from({ length: 18 }, (_, i) => ({
+            event: `TIGERS Attacking Transition ${i + 1}`,
+            timeMs: (i + 1) * 1000,
+            labels: [{ group: 'Zone', text: 'PG A50' }]
+        }));
+        const events = [
+            ...customEvents,
+            { event: 'TIGERS SHOT', timeMs: 19000 },
+            { event: 'FIRE GOAL', timeMs: 20000 }
+        ];
+        expect(detectCodingFormat({ events })).toEqual({
+            format: 'external',
+            recognizedCount: 2,
+            totalCount: 20,
+            coveragePct: 10
+        });
     });
 
-    test('returns basic-tags when canonical simple events exist without zone coordinates', () => {
-        expect(detectCodingFormat({
-            events: [{ event: 'FIRE A25E', timeMs: 1000 }, { event: 'HCM SHOT', timeMs: 2000 }]
-        })).toBe('basic-tags');
+    test('returns partially-mapped across the 15%–74% coverage band', () => {
+        const makeMixed = (recognized, total) => [
+            ...Array.from({ length: recognized }, (_, i) => ({ event: 'FIRE CE', timeMs: i * 1000 })),
+            ...Array.from({ length: total - recognized }, (_, i) => ({ event: `Custom Label ${i}`, timeMs: (recognized + i) * 1000 }))
+        ];
+
+        expect(detectCodingFormat({ events: makeMixed(3, 20) })).toEqual({
+            format: 'partially-mapped',
+            recognizedCount: 3,
+            totalCount: 20,
+            coveragePct: 15
+        });
+        expect(detectCodingFormat({ events: makeMixed(10, 20) })).toEqual({
+            format: 'partially-mapped',
+            recognizedCount: 10,
+            totalCount: 20,
+            coveragePct: 50
+        });
+        expect(detectCodingFormat({ events: makeMixed(74, 100) })).toEqual({
+            format: 'partially-mapped',
+            recognizedCount: 74,
+            totalCount: 100,
+            coveragePct: 74
+        });
     });
 
-    test('returns external when events use non-canonical external labels even if labels mention A50', () => {
+    test('returns full-zones when >= 75% recognized and >= 50% of possession/transition events carry zones', () => {
         expect(detectCodingFormat({
             events: [
-                { event: 'Period 1 Start', timeMs: 1000 },
-                { event: 'TIGERS Attacking Transition', timeMs: 5000, labels: [{ group: 'Zone', text: 'PG A50' }] }
+                { event: 'Q1', timeMs: 0 },
+                { event: 'FIRE BS2', timeMs: 1000 },
+                { event: 'FIRE BW3', timeMs: 2000 },
+                { event: 'FIRE CE', timeMs: 3000 }
             ]
-        })).toBe('external');
+        })).toEqual({
+            format: 'full-zones',
+            recognizedCount: 4,
+            totalCount: 4,
+            coveragePct: 100
+        });
+
+        // Single possession event that is zonal (1/1) still qualifies
+        expect(detectCodingFormat({
+            events: [{ event: 'FIRE BS2', timeMs: 1000 }, { event: 'FIRE CE', timeMs: 2000 }]
+        })).toEqual({
+            format: 'full-zones',
+            recognizedCount: 2,
+            totalCount: 2,
+            coveragePct: 100
+        });
+    });
+
+    test('returns basic-tags when >= 75% recognized without meaningful zone coverage (single stray BS1 ignored)', () => {
+        expect(detectCodingFormat({
+            events: [{ event: 'FIRE A25E', timeMs: 1000 }, { event: 'HCM SHOT', timeMs: 2000 }]
+        })).toEqual({
+            format: 'basic-tags',
+            recognizedCount: 2,
+            totalCount: 2,
+            coveragePct: 100
+        });
+
+        const basicWithStrayZone = [
+            { event: 'FIRE BS1', timeMs: 1000 },
+            ...Array.from({ length: 5 }, (_, i) => ({ event: 'FIRE BS', timeMs: (i + 2) * 1000 })),
+            ...Array.from({ length: 4 }, (_, i) => ({ event: 'HCM BW', timeMs: (i + 7) * 1000 }))
+        ];
+        expect(detectCodingFormat({ events: basicWithStrayZone })).toEqual({
+            format: 'basic-tags',
+            recognizedCount: 10,
+            totalCount: 10,
+            coveragePct: 100
+        });
+    });
+
+    test('handles malformed and untrusted event entries safely without throwing', () => {
+        expect(detectCodingFormat({
+            events: [
+                null,
+                { event: 123, timeMs: 1000 },
+                { event: '<script>alert(1)</script>', timeMs: 2000 }
+            ]
+        })).toEqual({
+            format: 'external',
+            recognizedCount: 0,
+            totalCount: 3,
+            coveragePct: 0
+        });
     });
 });

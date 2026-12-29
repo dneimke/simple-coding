@@ -195,4 +195,58 @@ describe('createGameCard', () => {
         card.querySelector('.saved-game-autoconvert-btn').click();
         expect(onAutoConvert).toHaveBeenCalledTimes(1);
     });
+
+    test('renders Partially mapped pill, enabled Key Sequences and Match report, coverage popover, and inline conversion notice', () => {
+        const handlers = baseHandlers();
+        const onAutoConvert = jest.fn();
+        const onDismissConversionNotice = jest.fn();
+        const events = [
+            { event: 'FIRE CE', timeMs: 1000 },
+            { event: 'FIRE SHOT', timeMs: 2000 },
+            { event: 'HCM GOAL', timeMs: 3000 },
+            { event: 'Custom Press 1', timeMs: 4000 },
+            { event: 'Custom Press 2', timeMs: 5000 },
+            { event: 'Custom Press 3', timeMs: 6000 }
+        ];
+        const card = createGameCard({
+            game: {
+                id: 'g-partial',
+                teams: 'Fire vs HCM',
+                events
+            },
+            index: 0,
+            ...handlers,
+            onAutoConvert,
+            conversionNotice: { text: 'Converted 182 of 210 events' },
+            onDismissConversionNotice
+        });
+
+        expect(card.querySelector('.saved-game-pill-warning')?.textContent).toBe('Partially mapped');
+
+        const seqBtn = card.querySelector('.saved-game-sequences');
+        expect(seqBtn?.disabled).toBe(false);
+        seqBtn.click();
+        expect(handlers.onSequenceTrial).toHaveBeenCalledTimes(1);
+
+        const reportMenuItem = Array.from(card.querySelectorAll('.saved-game-menu-item'))
+            .find(el => el.textContent.includes('Match report'));
+        expect(reportMenuItem?.disabled).toBe(false);
+        reportMenuItem.click();
+        expect(handlers.onMatchReport).toHaveBeenCalledTimes(1);
+
+        const infoBtn = card.querySelector('.saved-game-info-btn');
+        const popover = card.querySelector('.saved-game-mapping-popover');
+        expect(popover?.classList.contains('hidden')).toBe(true);
+        infoBtn.click();
+        expect(popover?.classList.contains('hidden')).toBe(false);
+        expect(popover?.textContent).toContain('3 of 6 events recognized');
+        card.querySelector('.saved-game-autoconvert-btn').click();
+        expect(onAutoConvert).toHaveBeenCalledTimes(1);
+
+        const notice = card.querySelector('.saved-game-conversion-notice');
+        expect(notice?.textContent).toContain('Converted 182 of 210 events');
+        card.querySelector('.saved-game-conversion-notice-close').click();
+        expect(card.querySelector('.saved-game-conversion-notice')).toBeNull();
+        expect(onDismissConversionNotice).toHaveBeenCalledTimes(1);
+    });
 });
