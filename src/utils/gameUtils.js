@@ -126,6 +126,10 @@ export function parseMatchDisplayInfo(game, index = 0) {
     return { title, competition, rawTitle };
 }
 
+function hasZonalEventLabel(evt) {
+    return Array.isArray(evt?.labels) && evt.labels.some(l => ZONAL_LABEL_RE.test(l?.text || ''));
+}
+
 /**
  * Classifies a match's event coding format without mutating it.
  *
@@ -136,27 +140,13 @@ export function detectCodingFormat(game) {
     const events = Array.isArray(game?.events) ? game.events : [];
     if (events.length === 0) return 'none';
 
-    let hasZonal = false;
-    let hasCanonical = false;
+    const codes = events.map(evt => (typeof evt?.event === 'string' ? evt.event : ''));
+    if (codes.some(code => ZONAL_EVENT_RE.test(code))) return 'full-zones';
 
-    for (const evt of events) {
-        const code = typeof evt?.event === 'string' ? evt.event : '';
-        if (ZONAL_EVENT_RE.test(code)) {
-            hasZonal = true;
-            break;
-        }
-        if (Array.isArray(evt?.labels) && evt.labels.some(l => ZONAL_LABEL_RE.test(l?.text || ''))) {
-            hasZonal = true;
-            break;
-        }
-        if (CANONICAL_SIMPLE_RE.test(code)) {
-            hasCanonical = true;
-        }
-    }
+    const hasCanonical = codes.some(code => CANONICAL_SIMPLE_RE.test(code));
+    if (!hasCanonical) return 'external';
 
-    if (hasZonal) return 'full-zones';
-    if (hasCanonical) return 'basic-tags';
-    return 'external';
+    return events.some(hasZonalEventLabel) ? 'full-zones' : 'basic-tags';
 }
 
 /**

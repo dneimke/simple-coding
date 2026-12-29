@@ -70,9 +70,12 @@ describe('detectCodingFormat', () => {
         })).toBe('basic-tags');
     });
 
-    test('returns external when events use non-canonical external labels', () => {
+    test('returns external when events use non-canonical external labels even if labels mention A50', () => {
         expect(detectCodingFormat({
-            events: [{ event: 'Period 1 Start', timeMs: 1000 }, { event: 'Attacking Clip', timeMs: 5000 }]
+            events: [
+                { event: 'Period 1 Start', timeMs: 1000 },
+                { event: 'TIGERS Attacking Transition', timeMs: 5000, labels: [{ group: 'Zone', text: 'PG A50' }] }
+            ]
         })).toBe('external');
     });
 });
