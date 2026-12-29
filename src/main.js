@@ -267,7 +267,7 @@ function getSavedGamesSearchElements() {
 
 function persistGameEventsUpdate(index, events, metadata, successMessage) {
     const updated = gameStorageManager.updateGame(index, { events, metadata });
-    if (!updated?.success) {
+    if (updated !== true && !updated?.success) {
         notificationService.notify('Could not update match events.', 'error');
         return;
     }
