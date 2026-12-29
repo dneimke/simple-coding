@@ -106,7 +106,7 @@ function lockVoiceoverToTelemetry(outputDir, beats, totalDurationSec) {
     return true;
 }
 
-function extractJourneyKeyframes(finalMp4Path, framesDir, beats) {
+function extractJourneyKeyframes(finalMp4Path, framesDir, beats, outroSeekSec = null) {
     fs.rmSync(framesDir, { recursive: true, force: true });
     fs.mkdirSync(framesDir, { recursive: true });
 
@@ -144,8 +144,37 @@ function extractJourneyKeyframes(finalMp4Path, framesDir, beats) {
         extracted.push({ id: beat.id, stepTitle: beat.stepTitle, seekSec, framePath });
     }
 
+    if (outroSeekSec !== null && outroSeekSec > 0) {
+        const outroFramePath = path.join(framesDir, 'frame-outro.png');
+        const seekSec = Number(outroSeekSec.toFixed(3));
+        execFileSync(
+            'ffmpeg',
+            [
+                '-y',
+                '-ss',
+                String(seekSec),
+                '-i',
+                finalMp4Path,
+                '-frames:v',
+                '1',
+                '-update',
+                '1',
+                outroFramePath
+            ],
+            { stdio: 'pipe' }
+        );
+        extracted.push({
+            id: 'outro',
+            stepTitle: 'Outro Card',
+            seekSec,
+            framePath: outroFramePath
+        });
+    }
+
     return extracted;
 }
+
+const BRAND_MARK_PATH = path.join(ROOT_DIR, 'context', 'assets', 'simple-coding-mark.png');
 
 function readBrandDisplayUrl() {
     const brandPath = path.join(ROOT_DIR, 'context', 'brand.md');
@@ -199,6 +228,12 @@ async function main() {
     const outroCardFrames = isPortraitReel ? 75 : 0;
     const durationInFrames = Math.max(90, Math.ceil(sourceDurationSec * FPS) + outroCardFrames);
 
+    const stagedBrandMarkPath = path.join(outputDir, 'brand-mark.png');
+    const hasBrandMark = fs.existsSync(BRAND_MARK_PATH);
+    if (hasBrandMark) {
+        fs.copyFileSync(BRAND_MARK_PATH, stagedBrandMarkPath);
+    }
+
     const props = {
         journeyId: manifest.id,
         title: manifest.title,
@@ -207,6 +242,7 @@ async function main() {
         durationInFrames,
         videoFileName: path.basename(sourceMp4Path),
         audioFileName: hasAudio ? path.basename(voiceoverMp3Path) : '',
+        brandMarkFileName: hasBrandMark ? path.basename(stagedBrandMarkPath) : '',
         displayUrl: readBrandDisplayUrl(),
         beats
     };
@@ -233,9 +269,11 @@ async function main() {
     // Clean intermediate Remotion transcode/props files
     fs.rmSync(sourceMp4Path, { force: true });
     fs.rmSync(propsJsonPath, { force: true });
+    fs.rmSync(stagedBrandMarkPath, { force: true });
 
     // Stage 4: Keyframe Verification Extraction
-    const frames = extractJourneyKeyframes(finalMp4Path, framesDir, beats);
+    const outroSeekSec = isPortraitReel ? Math.max(0, durationInFrames / FPS - 0.5) : null;
+    const frames = extractJourneyKeyframes(finalMp4Path, framesDir, beats, outroSeekSec);
     console.log(`\nJourney video rendered: ${finalMp4Path}`);
     frames.forEach((f) => {
         console.log(`  [${f.id} · ${f.stepTitle} @ ${f.seekSec}s] -> ${f.framePath}`);

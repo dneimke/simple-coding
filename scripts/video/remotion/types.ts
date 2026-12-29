@@ -51,6 +51,7 @@ export interface JourneyVideoProps {
     durationInFrames: number;
     videoFileName: string;
     audioFileName: string;
+    brandMarkFileName?: string;
     displayUrl?: string;
     outroPayoff?: string;
     outroCta?: string;
