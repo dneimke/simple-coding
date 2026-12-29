@@ -1732,9 +1732,22 @@ code {
     margin-top: var(--space-1);
 }
 
-.saved-game-date {
+.saved-game-meta-text {
     font-size: 0.8125rem;
     color: var(--color-muted);
+}
+
+.saved-game-comp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-line);
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
 }
 
 .saved-game-pill {
@@ -1746,6 +1759,89 @@ code {
     color: var(--color-ink-soft);
     font-size: 0.75rem;
     font-weight: 500;
+}
+
+.saved-game-pill-warning {
+    background-color: transparent;
+    border: 1px solid var(--color-warning);
+    color: var(--color-warning-hover);
+}
+
+.saved-game-sequences-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.saved-game-sequences-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.saved-game-info-btn {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0 var(--space-2);
+    color: var(--color-muted);
+}
+
+.saved-game-mapping-popover {
+    grid-column: 1 / -1;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface-muted);
+    font-size: 0.8125rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.saved-game-mapping-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.saved-game-mapping-title {
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+.saved-game-mapping-close {
+    background: transparent;
+    border: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+}
+
+.saved-game-mapping-why {
+    margin: 0;
+    color: var(--color-muted);
+    line-height: 1.45;
+}
+
+.saved-game-mapping-how {
+    margin: 0;
+    color: var(--color-ink);
+    line-height: 1.45;
+}
+
+.saved-game-mapping-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+}
+
+.saved-game-mapping-helper {
+    font-size: 0.75rem;
+    color: var(--color-muted);
 }
 
 .saved-game-warning {
@@ -1767,6 +1863,24 @@ code {
 
 .saved-game-review {
     flex: 1;
+}
+
+@media (max-width: 639px) {
+    .saved-game-actions:has(.saved-game-sequences-group) {
+        flex-wrap: nowrap;
+        gap: 0.375rem;
+    }
+
+    .saved-game-actions:has(.saved-game-sequences-group) .saved-game-review,
+    .saved-game-actions:has(.saved-game-sequences-group) .saved-game-sequences {
+        padding-inline: 0.5rem;
+        white-space: nowrap;
+    }
+
+    .saved-game-actions:has(.saved-game-sequences-group) .saved-game-info-btn {
+        min-width: var(--touch-min);
+        padding: 0;
+    }
 }
 
 .saved-game-more {

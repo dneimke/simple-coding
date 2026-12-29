@@ -101,7 +101,7 @@ describe('createGameCard', () => {
             ...baseHandlers()
         });
 
-        expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('SYDNEY vs MELBOURNE');
+        expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('Sydney vs Melbourne');
         expect(card.querySelector('.saved-game-subtitle')).toBeNull();
         expect(card.querySelector('.saved-game-fallback-mark')).not.toBeNull();
         expect(card.querySelector('.fa-hockey-puck')).toBeNull();
@@ -156,5 +156,38 @@ describe('createGameCard', () => {
 
         expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('Hawks vs Lions');
         expect(card.querySelector('.saved-game-meta-row')?.textContent).toContain('0 events');
+    });
+
+    test('renders competition pill, External format guardrail popover, and Auto-Convert trigger', () => {
+        const onAutoConvert = jest.fn();
+        const card = createGameCard({
+            game: {
+                id: 'g-ext',
+                teams: 'h1m 20261121 fire v hcm converted',
+                events: [{ event: 'Custom Clip 1', timeMs: 5000 }]
+            },
+            index: 0,
+            ...baseHandlers(),
+            onAutoConvert
+        });
+
+        expect(card.querySelector('.saved-game-details h3')?.textContent).toBe('Fire vs HCM');
+        expect(card.querySelector('.saved-game-comp-pill')?.textContent).toBe('H1M');
+        expect(card.querySelector('.saved-game-pill-warning')?.textContent).toBe('External format');
+
+        const seqBtn = card.querySelector('.saved-game-sequences');
+        expect(seqBtn?.disabled).toBe(true);
+
+        const infoBtn = card.querySelector('.saved-game-info-btn');
+        const popover = card.querySelector('.saved-game-mapping-popover');
+        expect(popover?.classList.contains('hidden')).toBe(true);
+
+        infoBtn.click();
+        expect(popover?.classList.contains('hidden')).toBe(false);
+        expect(popover?.textContent).toContain('Needs event mapping');
+        expect(popover?.textContent).toContain('Matches common export labels automatically');
+
+        card.querySelector('.saved-game-autoconvert-btn').click();
+        expect(onAutoConvert).toHaveBeenCalledTimes(1);
     });
 });

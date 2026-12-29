@@ -5,6 +5,27 @@
 import { createButton, createIconButton } from './button.js';
 import { generateGameXml, getInvalidEvents } from '../../utils/xmlUtils.js';
 import { calculateNextMenuIndex } from '../../utils/domUtils.js';
+import { detectCodingFormat, parseMatchDisplayInfo } from '../../utils/gameUtils.js';
+
+const FALLBACK_STICK_SVG = '<svg class="saved-game-fallback-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12a6 6 0 0 0 12 0V9"/><circle cx="18" cy="5" r="2"/></svg>';
+
+const CODING_FORMAT_BADGES = {
+    'full-zones': {
+        text: 'Full zones',
+        className: 'saved-game-pill',
+        tooltip: 'Includes pitch zone locations for sequence analysis'
+    },
+    'basic-tags': {
+        text: 'Basic tags',
+        className: 'saved-game-pill',
+        tooltip: 'Match events only—no pitch zone coordinates'
+    },
+    external: {
+        text: 'External format',
+        className: 'saved-game-pill saved-game-pill-warning',
+        tooltip: 'Custom event labels from another tool'
+    }
+};
 
 let openGameMenu = null;
 
@@ -237,22 +258,6 @@ const VALID_TEAM_COLORS = new Set([
     'red', 'maroon', 'orange', 'yellow', 'green', 'teal', 'sky', 'navy', 'purple', 'black'
 ]);
 
-function firstNonEmptyString(values) {
-    return values.find(v => typeof v === 'string' && v.trim().length > 0)?.trim() || null;
-}
-
-function resolveGameTitle(game, index) {
-    const direct = firstNonEmptyString([game?.teams, game?.name, game?.metadata?.teams]);
-    if (direct) return direct;
-
-    const codes = game?.teamCodes;
-    const hasTwoCodes = Array.isArray(codes) && codes.length >= 2;
-    if (hasTwoCodes && codes[0]?.trim?.() && codes[1]?.trim?.()) {
-        return `${codes[0].trim()} vs ${codes[1].trim()}`;
-    }
-    return `Game ${index + 1}`;
-}
-
 function resolveGameFileName(game) {
     const candidates = [
         game?.metadata?.videoFileName,
@@ -295,11 +300,7 @@ function createGameCardEmblem(game, onSelect) {
         });
         icon.appendChild(emblem);
     } else {
-        const fallbackImg = document.createElement('img');
-        fallbackImg.className = 'saved-game-fallback-mark';
-        fallbackImg.src = 'assets/icons/site-icon.png';
-        fallbackImg.alt = '';
-        icon.appendChild(fallbackImg);
+        icon.innerHTML = FALLBACK_STICK_SVG;
     }
 
     if (onSelect) {
@@ -309,7 +310,8 @@ function createGameCardEmblem(game, onSelect) {
     return icon;
 }
 
-function createGameCardDetails(game, title, onSelect) {
+function createGameCardDetails(game, displayInfo, codingFormat, onSelect) {
+    const { title, competition } = displayInfo;
     const gameDetails = document.createElement('div');
     gameDetails.className = 'saved-game-details';
 
@@ -350,20 +352,35 @@ function createGameCardDetails(game, title, onSelect) {
     const metaRow = document.createElement('div');
     metaRow.className = 'saved-game-meta-row';
 
+    if (competition) {
+        const compPill = document.createElement('span');
+        compPill.className = 'saved-game-comp-pill';
+        compPill.textContent = competition;
+        metaRow.appendChild(compPill);
+    }
+
+    const badgeInfo = CODING_FORMAT_BADGES[codingFormat];
+    if (badgeInfo) {
+        const modePill = document.createElement('span');
+        modePill.className = badgeInfo.className;
+        modePill.textContent = badgeInfo.text;
+        modePill.title = badgeInfo.tooltip;
+        metaRow.appendChild(modePill);
+    }
+
+    const eventCountText = `${events.length} ${events.length === 1 ? 'event' : 'events'}`;
+    const metaText = document.createElement('span');
+    metaText.className = 'saved-game-meta-text';
     if (hasValidDate) {
-        const gameTimestamp = document.createElement('span');
-        gameTimestamp.className = 'saved-game-date';
-        gameTimestamp.textContent = parsedDate.toLocaleString(undefined, {
+        const dateStr = parsedDate.toLocaleString(undefined, {
             dateStyle: 'medium',
             timeStyle: 'short'
         });
-        metaRow.appendChild(gameTimestamp);
+        metaText.textContent = `${dateStr} · ${eventCountText}`;
+    } else {
+        metaText.textContent = eventCountText;
     }
-
-    const eventBadge = document.createElement('span');
-    eventBadge.className = 'saved-game-pill';
-    eventBadge.textContent = `${events.length} ${events.length === 1 ? 'event' : 'events'}`;
-    metaRow.appendChild(eventBadge);
+    metaRow.appendChild(metaText);
 
     if (fileName) {
         const subtitle = document.createElement('p');
@@ -458,8 +475,70 @@ function joinMenuGroups(groups) {
     return nonEmpty.flatMap((group, idx) => (idx > 0 ? [{ divider: true }, ...group] : group));
 }
 
-function createGameCardActions(game, title, index, handlers) {
-    const { onSelect, onMatchReport, onContinueCoding, onSequenceTrial, onViewLog, onAppendXml, onRename, onDelete } = handlers;
+function createMappingPopover(game, index, onAutoConvert, onClose) {
+    const popover = document.createElement('div');
+    popover.className = 'saved-game-mapping-popover hidden';
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-label', 'Needs event mapping');
+
+    const header = document.createElement('div');
+    header.className = 'saved-game-mapping-header';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'saved-game-mapping-title';
+    titleEl.textContent = 'Needs event mapping';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'saved-game-mapping-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onClose();
+    });
+    header.append(titleEl, closeBtn);
+
+    const whyEl = document.createElement('p');
+    whyEl.className = 'saved-game-mapping-why';
+    whyEl.textContent = "This file uses custom event labels from another tool, so Matchlib can't detect circle entries or counter-attacks yet.";
+
+    const howEl = document.createElement('p');
+    howEl.className = 'saved-game-mapping-how';
+    howEl.textContent = "Try running Matchlib's built-in converter to align your labels, or re-import with Matchlib event labels.";
+
+    const footer = document.createElement('div');
+    footer.className = 'saved-game-mapping-footer';
+
+    if (onAutoConvert) {
+        const convertBtn = createButton({
+            text: 'Auto-Convert Events',
+            type: 'primary',
+            className: 'saved-game-autoconvert-btn',
+            onClick: (e) => {
+                e.stopPropagation();
+                onAutoConvert(game, index);
+            }
+        });
+        footer.appendChild(convertBtn);
+    }
+
+    const helperText = document.createElement('span');
+    helperText.className = 'saved-game-mapping-helper';
+    helperText.textContent = 'Matches common export labels automatically';
+    footer.appendChild(helperText);
+
+    popover.append(header, whyEl, howEl, footer);
+    return popover;
+}
+
+function createGameCardActions(game, title, index, codingFormat, handlers) {
+    const {
+        onSelect, onMatchReport, onContinueCoding, onSequenceTrial,
+        onViewLog, onAppendXml, onAutoConvert, onRestoreOriginal, onRename, onDelete
+    } = handlers;
+    const isExternal = codingFormat === 'external';
+
     const reviewButton = onSelect ? createButton({
         text: 'Review',
         type: 'secondary',
@@ -471,16 +550,60 @@ function createGameCardActions(game, title, index, handlers) {
         }
     }) : null;
 
-    const sequencesButton = onSequenceTrial ? createButton({
-        text: 'Key Sequences',
-        type: 'secondary',
-        icon: '<i class="fas fa-route" aria-hidden="true"></i>',
-        className: 'saved-game-sequences',
-        onClick: (e) => {
-            e.stopPropagation();
-            onSequenceTrial(e);
+    let sequencesControl = null;
+    let mappingPopover = null;
+
+    if (onSequenceTrial) {
+        if (isExternal) {
+            const group = document.createElement('div');
+            group.className = 'saved-game-sequences-group';
+
+            const disabledSeqBtn = createButton({
+                text: 'Key Sequences',
+                type: 'secondary',
+                icon: '<i class="fas fa-route" aria-hidden="true"></i>',
+                className: 'saved-game-sequences saved-game-sequences-disabled',
+                onClick: (e) => e.stopPropagation()
+            });
+            disabledSeqBtn.disabled = true;
+            disabledSeqBtn.setAttribute('aria-disabled', 'true');
+
+            const infoBtn = document.createElement('button');
+            infoBtn.type = 'button';
+            infoBtn.className = 'btn btn-secondary saved-game-info-btn';
+            infoBtn.setAttribute('aria-label', 'Why Key Sequences is unavailable');
+            infoBtn.setAttribute('aria-expanded', 'false');
+            infoBtn.title = 'Why Key Sequences is unavailable';
+            infoBtn.innerHTML = '<i class="fas fa-circle-info" aria-hidden="true"></i>';
+
+            const togglePopover = (forceOpen) => {
+                if (!mappingPopover) return;
+                const willOpen = typeof forceOpen === 'boolean' ? forceOpen : mappingPopover.classList.contains('hidden');
+                mappingPopover.classList.toggle('hidden', !willOpen);
+                infoBtn.setAttribute('aria-expanded', String(willOpen));
+            };
+
+            mappingPopover = createMappingPopover(game, index, onAutoConvert, () => togglePopover(false));
+            infoBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePopover();
+            });
+
+            group.append(disabledSeqBtn, infoBtn);
+            sequencesControl = group;
+        } else {
+            sequencesControl = createButton({
+                text: 'Key Sequences',
+                type: 'secondary',
+                icon: '<i class="fas fa-route" aria-hidden="true"></i>',
+                className: 'saved-game-sequences',
+                onClick: (e) => {
+                    e.stopPropagation();
+                    onSequenceTrial(e);
+                }
+            });
         }
-    }) : null;
+    }
 
     const openGroup = [
         onContinueCoding && { text: 'Continue coding', icon: 'fa-video', onClick: onContinueCoding },
@@ -488,8 +611,14 @@ function createGameCardActions(game, title, index, handlers) {
         onViewLog && { text: 'View log', icon: 'fa-list-ul', onClick: onViewLog }
     ].filter(Boolean);
 
+    const hasOriginalEvents = Array.isArray(game?.metadata?.originalEvents);
     const dataGroup = [
         onAppendXml && { text: 'Import events…', icon: 'fa-file-import', onClick: onAppendXml },
+        hasOriginalEvents && onRestoreOriginal && {
+            text: 'Restore original events',
+            icon: 'fa-rotate-left',
+            onClick: () => onRestoreOriginal(game, index)
+        },
         { text: 'Export events', icon: 'fa-file-export', onClick: () => exportGameXmlWithPrompt(game, index) }
     ].filter(Boolean);
 
@@ -502,8 +631,8 @@ function createGameCardActions(game, title, index, handlers) {
 
     const actions = document.createElement('div');
     actions.className = 'saved-game-actions';
-    actions.append(...[reviewButton, sequencesButton, menu].filter(Boolean));
-    return actions;
+    actions.append(...[reviewButton, sequencesControl, menu].filter(Boolean));
+    return { actions, mappingPopover };
 }
 
 export const createGameCard = ({
@@ -516,19 +645,27 @@ export const createGameCard = ({
     onContinueCoding,
     onSequenceTrial,
     onViewLog,
-    onAppendXml
+    onAppendXml,
+    onAutoConvert,
+    onRestoreOriginal
 }) => {
     const gameCard = document.createElement('div');
     gameCard.className = 'saved-game-card';
 
     const icon = createGameCardEmblem(game, onSelect);
-    const title = resolveGameTitle(game, index);
-    const gameDetails = createGameCardDetails(game, title, onSelect);
-    const actions = createGameCardActions(game, title, index, {
-        onSelect, onMatchReport, onContinueCoding, onSequenceTrial, onViewLog, onAppendXml, onRename, onDelete
+    const displayInfo = parseMatchDisplayInfo(game, index);
+    const codingFormat = detectCodingFormat(game);
+    const gameDetails = createGameCardDetails(game, displayInfo, codingFormat, onSelect);
+    const { actions, mappingPopover } = createGameCardActions(game, displayInfo.title, index, codingFormat, {
+        onSelect, onMatchReport, onContinueCoding, onSequenceTrial,
+        onViewLog, onAppendXml, onAutoConvert, onRestoreOriginal, onRename, onDelete
     });
 
-    gameCard.append(icon, gameDetails, actions);
+    if (mappingPopover) {
+        gameCard.append(icon, gameDetails, actions, mappingPopover);
+    } else {
+        gameCard.append(icon, gameDetails, actions);
+    }
     ensureInvalidEventsModal();
     return gameCard;
 };
