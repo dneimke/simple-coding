@@ -2,6 +2,7 @@ import React from 'react';
 import {
     AbsoluteFill,
     Audio,
+    Img,
     OffthreadVideo,
     interpolate,
     spring,
@@ -410,6 +411,7 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
     format,
     videoFileName,
     audioFileName,
+    brandMarkFileName = '',
     displayUrl = 'matchlib.com',
     outroPayoff = 'Track every key play live.',
     outroCta = 'Try it free — link in bio',
@@ -459,6 +461,19 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
           })
         : 1;
     const isHookIntro = isPortraitCanvas && activeBeat?.id === 'hook';
+    const hookLogoScale = isHookIntro
+        ? 0.88 +
+          0.12 *
+              clamp(
+                  spring({
+                      fps,
+                      frame,
+                      config: { damping: 20, stiffness: 120, mass: 0.8 }
+                  }),
+                  0,
+                  1
+              )
+        : 1;
 
     return (
         <AbsoluteFill
@@ -654,18 +669,47 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                                 justifyContent: 'center',
                                 padding: 32,
                                 textAlign: 'center',
-                                gap: 16,
-                                pointerEvents: 'none'
-                            }}
-                        >
+                            gap: 16,
+                            pointerEvents: 'none'
+                        }}
+                    >
+                        {brandMarkFileName ? (
                             <div
                                 style={{
-                                    width: 64,
-                                    height: 4,
-                                    borderRadius: 999,
-                                    backgroundColor: '#f59e0b'
+                                    width: 118,
+                                    height: 118,
+                                    borderRadius: 30,
+                                    background:
+                                        'linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 12,
+                                    marginBottom: 4,
+                                    border: '2px solid rgba(245, 158, 11, 0.55)',
+                                    boxShadow:
+                                        '0 0 36px rgba(245, 158, 11, 0.28), 0 18px 40px rgba(2, 6, 23, 0.6)',
+                                    transform: `scale(${hookLogoScale.toFixed(4)})`
                                 }}
-                            />
+                            >
+                                <Img
+                                    src={staticFile(brandMarkFileName)}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'contain'
+                                    }}
+                                />
+                            </div>
+                        ) : null}
+                        <div
+                            style={{
+                                width: 64,
+                                height: 4,
+                                borderRadius: 999,
+                                backgroundColor: '#f59e0b'
+                            }}
+                        />
                             <div
                                 style={{
                                     fontSize: 40,
@@ -729,6 +773,35 @@ export const JourneyVideo: React.FC<JourneyVideoProps> = ({
                         zIndex: 20
                     }}
                 >
+                    {brandMarkFileName ? (
+                        <div
+                            style={{
+                                width: 148,
+                                height: 148,
+                                borderRadius: 36,
+                                background:
+                                    'linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 16,
+                                marginBottom: 4,
+                                border: '2px solid rgba(16, 185, 129, 0.65)',
+                                boxShadow:
+                                    '0 0 44px rgba(16, 185, 129, 0.36), 0 22px 48px rgba(2, 6, 23, 0.68)',
+                                transform: `scale(${(0.9 + 0.1 * outroProgress).toFixed(4)})`
+                            }}
+                        >
+                            <Img
+                                src={staticFile(brandMarkFileName)}
+                                style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'contain'
+                                }}
+                            />
+                        </div>
+                    ) : null}
                     <div
                         style={{
                             width: 72,
