@@ -45,7 +45,7 @@ import { initCloudSyncController } from './components/ui/cloudSyncController.js'
 import { cloudSyncService } from './services/cloudSyncService.js';
 import { gameStorageManager } from './services/gameStorageManager.js';
 import { openMatchReport } from './utils/matchReportGenerator.js';
-import { convertGameEvents } from './utils/sportscodeConverter.js';
+import { convertGameEvents, previewGameConversion } from './utils/sportscodeConverter.js';
 let liveChordEngine = null;
 
 function initLiveChordEngine() {
@@ -347,6 +347,7 @@ function buildSavedGameCard(game, index) {
             }
         },
         onAutoConvert: handleAutoConvertGame,
+        onPreviewConvert: previewGameConversion,
         onRestoreOriginal: handleRestoreOriginalEvents,
         onRename: () => handleRenameSavedGame(game, index),
         onDelete: () => {

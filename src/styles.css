@@ -1857,6 +1857,32 @@ code {
     color: var(--color-muted);
 }
 
+.saved-game-mapping-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.saved-game-mapping-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-ink-soft);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.saved-game-mapping-chip-more {
+    border-style: dashed;
+    color: var(--color-muted);
+}
+
 .saved-game-conversion-notice {
     grid-column: 1 / -1;
     display: flex;

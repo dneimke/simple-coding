@@ -57,14 +57,25 @@ export function convertSportscodeXml(xmlText, options = {}) {
 }
 
 /**
- * Non-destructively attempts to convert a saved game's existing events
+ * Non-destructively previews or converts a saved game's existing events
  * into canonical Matchlib events. Preserves original events for rollback.
  *
  * @param {object} game
  * @param {object} [options]
- * @returns {{ converted: boolean, events?: Array, originalEvents?: Array, hasZones?: boolean, mappedCount?: number, reason?: string }}
+ * @returns {{
+ *   converted: boolean,
+ *   events?: Array,
+ *   originalEvents?: Array,
+ *   hasZones?: boolean,
+ *   mappedCount?: number,
+ *   originalCount?: number,
+ *   droppedCount?: number,
+ *   unmappedLabels?: string[],
+ *   totalUnmappedTypes?: number,
+ *   reason?: string
+ * }}
  */
-export function convertGameEvents(game, options = {}) {
+function runGameConversion(game, options = {}) {
     const sourceEvents = Array.isArray(game?.events) ? game.events : [];
     if (sourceEvents.length === 0) {
         return { converted: false, reason: 'No events to convert.' };
@@ -96,10 +107,17 @@ export function convertGameEvents(game, options = {}) {
     const [team1, team2] = hintedTeams;
 
     const mapped = [];
-    extractQuarters(rawInstances, mapped);
+    const quarterIds = extractQuarters(rawInstances, mapped);
 
     const context = { rawInstances, team1, team2, teamMapping };
-    rawInstances.forEach(inst => mapInstance(inst, context, mapped));
+    const unmappedCodes = [];
+    rawInstances.forEach(inst => {
+        const beforeCount = mapped.length;
+        mapInstance(inst, context, mapped);
+        if (mapped.length === beforeCount && !quarterIds.has(inst.id)) {
+            unmappedCodes.push(inst.code);
+        }
+    });
     mapped.sort((a, b) => a.timeMs - b.timeMs);
 
     const canonicalCount = mapped.filter(e => CANONICAL_TACTICAL_RE.test(e.event)).length;
@@ -110,6 +128,17 @@ export function convertGameEvents(game, options = {}) {
         };
     }
 
+    const distinctUnmapped = [];
+    const seenUnmapped = new Set();
+    for (const code of unmappedCodes) {
+        if (!seenUnmapped.has(code)) {
+            seenUnmapped.add(code);
+            distinctUnmapped.push(code);
+        }
+    }
+
+    const invalidCount = sourceEvents.length - rawInstances.length;
+    const droppedCount = unmappedCodes.length + invalidCount;
     const hasZones = mapped.some(e => ZONAL_CODE_RE.test(e.event));
     const originalEvents = sourceEvents.map(e => ({ ...e }));
 
@@ -118,8 +147,32 @@ export function convertGameEvents(game, options = {}) {
         events: mapped,
         originalEvents,
         hasZones,
-        mappedCount: mapped.length
+        mappedCount: mapped.length,
+        originalCount: sourceEvents.length,
+        droppedCount,
+        unmappedLabels: distinctUnmapped.slice(0, 5),
+        totalUnmappedTypes: distinctUnmapped.length
     };
+}
+
+export function previewGameConversion(game, options = {}) {
+    const result = runGameConversion(game, options);
+    if (!result.converted) {
+        return { converted: false, reason: result.reason };
+    }
+    return {
+        converted: true,
+        originalCount: result.originalCount,
+        mappedCount: result.mappedCount,
+        droppedCount: result.droppedCount,
+        unmappedLabels: result.unmappedLabels,
+        totalUnmappedTypes: result.totalUnmappedTypes,
+        hasZones: result.hasZones
+    };
+}
+
+export function convertGameEvents(game, options = {}) {
+    return runGameConversion(game, options);
 }
 
 function extractHintedTeams(game, rawInstances, teamMapping) {
@@ -156,6 +209,7 @@ function resolveDetectedTeams(teams) {
 }
 
 function extractQuarters(rawInstances, events) {
+    const usedIds = new Set();
     const quarterMatches = [
         { code: 'Q1', pattern: /^Q1$|^QUARTER\s*1\b/i },
         { code: 'Q2', pattern: /^Q2$|^QUARTER\s*2\b/i },
@@ -167,10 +221,11 @@ function extractQuarters(rawInstances, events) {
         const inst = rawInstances.find(i => q.pattern.test(i.code));
         if (inst) {
             found = true;
+            usedIds.add(inst.id);
             pushEvent(events, q.code, Math.round(inst.start * 1000), 1, 1);
         }
     });
-    if (found) return;
+    if (found) return usedIds;
 
     const qtrWhistles = rawInstances.filter(i => /^QTR\s*WHISTLE$/i.test(i.code));
     if (qtrWhistles.length === 6 || qtrWhistles.length === 4) {
@@ -178,24 +233,28 @@ function extractQuarters(rawInstances, events) {
             ? [qtrWhistles[0], qtrWhistles[1], qtrWhistles[3], qtrWhistles[4]]
             : qtrWhistles.slice(0, 4);
         qStarts.forEach((inst, idx) => {
+            usedIds.add(inst.id);
             pushEvent(events, `Q${idx + 1}`, Math.round(inst.start * 1000), 1, 1);
         });
-        return;
+        return usedIds;
     }
 
     const plainWhistles = rawInstances.filter(i => /^Whistle$/i.test(i.code));
     const periodStarts = periodStartWhistles(plainWhistles);
     if (periodStarts) {
         periodStarts.forEach((inst, idx) => {
+            usedIds.add(inst.id);
             pushEvent(events, `Q${idx + 1}`, Math.round(inst.start * 1000), 1, 1);
         });
-        return;
+        return usedIds;
     }
 
     const startInsts = rawInstances.filter(i => /^(Quarter Start|START)$/i.test(i.code));
     startInsts.slice(0, 4).forEach((inst, idx) => {
+        usedIds.add(inst.id);
         pushEvent(events, `Q${idx + 1}`, Math.round(inst.start * 1000), 1, 1);
     });
+    return usedIds;
 }
 
 function periodStartWhistles(whistles) {

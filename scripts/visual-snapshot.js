@@ -1251,6 +1251,10 @@ async function captureCoverageFormatSnapshots(browser, baseUrl, results) {
         await page.waitForSelector('#savedGamesList .saved-game-card:first-child .saved-game-mapping-popover:not(.hidden)');
         await recordViewportShot(page, 'saved-games-card-states', vp, results);
 
+        await page.click('#savedGamesList .saved-game-card:first-child .saved-game-autoconvert-btn');
+        await page.waitForSelector('#savedGamesList .saved-game-card:first-child .saved-game-convert-confirm-btn');
+        await recordViewportShot(page, 'saved-games-convert-confirm', vp, results);
+
         await page.goto(`${baseUrl}/spike/sequences/?game=partial-match`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#partial-mapping-banner:not(.hidden)');
         await recordViewportShot(page, 'sequences-partially-mapped', vp, results);

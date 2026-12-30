@@ -249,4 +249,92 @@ describe('createGameCard', () => {
         expect(card.querySelector('.saved-game-conversion-notice')).toBeNull();
         expect(onDismissConversionNotice).toHaveBeenCalledTimes(1);
     });
+
+    test('shows inline dry-run confirmation when events will be dropped, supports Cancel and Confirm, and renders unmapped labels safely', () => {
+        const onAutoConvert = jest.fn();
+        const xssLabel = '<img src=x onerror=alert(1)>';
+        const onPreviewConvert = jest.fn().mockReturnValue({
+            converted: true,
+            originalCount: 10,
+            mappedCount: 4,
+            droppedCount: 6,
+            unmappedLabels: ['Custom Press 1', 'Outlet Shape', xssLabel, 'Trap Right', 'High Line'],
+            totalUnmappedTypes: 8
+        });
+
+        const card = createGameCard({
+            game: {
+                id: 'g-confirm',
+                teams: 'Thunder vs Blaze',
+                events: [
+                    { event: 'THUNDER BS2', timeMs: 1000 },
+                    { event: 'THUNDER CE', timeMs: 2000 },
+                    { event: 'Custom Press 1', timeMs: 3000 },
+                    { event: 'Outlet Shape', timeMs: 4000 }
+                ]
+            },
+            index: 0,
+            ...baseHandlers(),
+            onAutoConvert,
+            onPreviewConvert
+        });
+
+        card.querySelector('.saved-game-info-btn').click();
+        card.querySelector('.saved-game-autoconvert-btn').click();
+
+        expect(onPreviewConvert).toHaveBeenCalledTimes(1);
+        expect(onAutoConvert).not.toHaveBeenCalled();
+
+        const popover = card.querySelector('.saved-game-mapping-popover');
+        expect(popover.textContent).toContain('Remove 6 unmapped events?');
+        expect(popover.textContent).toContain("Converts 4 of 10 events. 6 custom events can't be mapped and will be removed.");
+        expect(popover.textContent).toContain('Originals are kept in ⋮ → Restore original events.');
+        expect(popover.textContent).toContain('+3 more');
+        expect(popover.querySelector('img')).toBeNull();
+        expect(popover.textContent).toContain(xssLabel);
+
+        // Cancel returns to initial view without converting
+        card.querySelector('.saved-game-convert-cancel-btn').click();
+        expect(popover.textContent).toContain('2 of 4 events recognized');
+        expect(onAutoConvert).not.toHaveBeenCalled();
+
+        // Confirm executes conversion once
+        card.querySelector('.saved-game-autoconvert-btn').click();
+        card.querySelector('.saved-game-convert-confirm-btn').click();
+        expect(onAutoConvert).toHaveBeenCalledTimes(1);
+    });
+
+    test('converts immediately without confirmation pause when droppedCount is 0', () => {
+        const onAutoConvert = jest.fn();
+        const onPreviewConvert = jest.fn().mockReturnValue({
+            converted: true,
+            originalCount: 4,
+            mappedCount: 4,
+            droppedCount: 0,
+            unmappedLabels: [],
+            totalUnmappedTypes: 0
+        });
+
+        const card = createGameCard({
+            game: {
+                id: 'g-clean',
+                teams: 'Fire vs HCM',
+                events: [
+                    { event: 'FIRE CE', timeMs: 1000 },
+                    { event: 'Custom 1', timeMs: 2000 }
+                ]
+            },
+            index: 0,
+            ...baseHandlers(),
+            onAutoConvert,
+            onPreviewConvert
+        });
+
+        card.querySelector('.saved-game-info-btn').click();
+        card.querySelector('.saved-game-autoconvert-btn').click();
+
+        expect(onPreviewConvert).toHaveBeenCalledTimes(1);
+        expect(onAutoConvert).toHaveBeenCalledTimes(1);
+        expect(card.querySelector('.saved-game-convert-confirm-btn')).toBeNull();
+    });
 });

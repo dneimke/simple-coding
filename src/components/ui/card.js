@@ -515,21 +515,13 @@ function joinMenuGroups(groups) {
     return nonEmpty.flatMap((group, idx) => (idx > 0 ? [{ divider: true }, ...group] : group));
 }
 
-function createMappingPopover(game, index, formatInfo, onAutoConvert, onClose) {
-    const isPartiallyMapped = formatInfo.format === 'partially-mapped';
-    const popover = document.createElement('div');
-    popover.className = 'saved-game-mapping-popover hidden';
-    popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', isPartiallyMapped ? 'Partially mapped events' : 'Needs event mapping');
-
+function createMappingPopoverHeader(text, onClose) {
     const header = document.createElement('div');
     header.className = 'saved-game-mapping-header';
 
     const titleEl = document.createElement('span');
     titleEl.className = 'saved-game-mapping-title';
-    titleEl.textContent = isPartiallyMapped
-        ? `${formatInfo.recognizedCount} of ${formatInfo.totalCount} events recognized`
-        : 'Needs event mapping';
+    titleEl.textContent = text;
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -541,6 +533,39 @@ function createMappingPopover(game, index, formatInfo, onAutoConvert, onClose) {
         onClose();
     });
     header.append(titleEl, closeBtn);
+    return header;
+}
+
+function createUnmappedChips(preview) {
+    const labels = Array.isArray(preview.unmappedLabels) ? preview.unmappedLabels : [];
+    if (labels.length === 0) return null;
+
+    const chips = document.createElement('div');
+    chips.className = 'saved-game-mapping-chips';
+    labels.forEach((label) => {
+        const chip = document.createElement('span');
+        chip.className = 'saved-game-mapping-chip';
+        chip.textContent = String(label);
+        chips.appendChild(chip);
+    });
+
+    const totalTypes = Number.isFinite(preview.totalUnmappedTypes) ? preview.totalUnmappedTypes : labels.length;
+    const moreCount = totalTypes - labels.length;
+    if (moreCount > 0) {
+        const moreChip = document.createElement('span');
+        moreChip.className = 'saved-game-mapping-chip saved-game-mapping-chip-more';
+        moreChip.textContent = `+${moreCount} more`;
+        chips.appendChild(moreChip);
+    }
+    return chips;
+}
+
+function buildInitialMappingNodes(game, index, formatInfo, { onAutoConvert, onPreviewConvert, onConfirmNeeded, onClose }) {
+    const isPartiallyMapped = formatInfo.format === 'partially-mapped';
+    const titleText = isPartiallyMapped
+        ? `${formatInfo.recognizedCount} of ${formatInfo.totalCount} events recognized`
+        : 'Needs event mapping';
+    const header = createMappingPopoverHeader(titleText, onClose);
 
     const whyEl = document.createElement('p');
     whyEl.className = 'saved-game-mapping-why';
@@ -569,6 +594,13 @@ function createMappingPopover(game, index, formatInfo, onAutoConvert, onClose) {
             className: 'saved-game-autoconvert-btn',
             onClick: (e) => {
                 e.stopPropagation();
+                if (onPreviewConvert) {
+                    const preview = onPreviewConvert(game, index);
+                    if (preview && preview.converted && preview.droppedCount > 0) {
+                        onConfirmNeeded(preview);
+                        return;
+                    }
+                }
                 onAutoConvert(game, index);
             }
         });
@@ -580,7 +612,83 @@ function createMappingPopover(game, index, formatInfo, onAutoConvert, onClose) {
     helperText.textContent = 'Matches common export labels automatically';
     footer.appendChild(helperText);
 
-    popover.append(header, whyEl, howEl, footer);
+    return [header, whyEl, howEl, footer];
+}
+
+function buildConfirmMappingNodes(game, index, preview, { onAutoConvert, onCancel, onClose }) {
+    const dropped = preview.droppedCount;
+    const mapped = preview.mappedCount;
+    const original = preview.originalCount;
+    const droppedWord = dropped === 1 ? 'event' : 'events';
+    const mappedWord = mapped === 1 ? 'Event' : 'Events';
+
+    const header = createMappingPopoverHeader(`Remove ${dropped} unmapped ${droppedWord}?`, onClose);
+
+    const summaryEl = document.createElement('p');
+    summaryEl.className = 'saved-game-mapping-why';
+    summaryEl.textContent = `Converts ${mapped} of ${original} events. ${dropped} custom ${droppedWord} can't be mapped and will be removed.`;
+
+    const chipsEl = createUnmappedChips(preview);
+
+    const restoreEl = document.createElement('p');
+    restoreEl.className = 'saved-game-mapping-how';
+    restoreEl.textContent = 'Originals are kept in ⋮ → Restore original events.';
+
+    const footer = document.createElement('div');
+    footer.className = 'saved-game-mapping-footer';
+
+    const cancelBtn = createButton({
+        text: 'Cancel',
+        type: 'secondary',
+        className: 'saved-game-convert-cancel-btn',
+        onClick: (e) => {
+            e.stopPropagation();
+            onCancel();
+        }
+    });
+
+    const confirmBtn = createButton({
+        text: `Convert ${mapped} ${mappedWord}`,
+        type: 'primary',
+        className: 'saved-game-convert-confirm-btn',
+        onClick: (e) => {
+            e.stopPropagation();
+            onAutoConvert(game, index);
+        }
+    });
+
+    footer.append(cancelBtn, confirmBtn);
+    return [header, summaryEl, chipsEl, restoreEl, footer].filter(Boolean);
+}
+
+function createMappingPopover(game, index, formatInfo, onAutoConvert, onPreviewConvert, onClose) {
+    const isPartiallyMapped = formatInfo.format === 'partially-mapped';
+    const popover = document.createElement('div');
+    popover.className = 'saved-game-mapping-popover hidden';
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-label', isPartiallyMapped ? 'Partially mapped events' : 'Needs event mapping');
+
+    const renderInitial = () => {
+        popover.setAttribute('aria-label', isPartiallyMapped ? 'Partially mapped events' : 'Needs event mapping');
+        popover.replaceChildren(...buildInitialMappingNodes(game, index, formatInfo, {
+            onAutoConvert,
+            onPreviewConvert,
+            onConfirmNeeded: renderConfirm,
+            onClose
+        }));
+    };
+
+    const renderConfirm = (preview) => {
+        popover.setAttribute('aria-label', 'Confirm event conversion');
+        popover.replaceChildren(...buildConfirmMappingNodes(game, index, preview, {
+            onAutoConvert,
+            onCancel: renderInitial,
+            onClose
+        }));
+    };
+
+    renderInitial();
+    popover._resetMappingPopover = renderInitial;
     return popover;
 }
 
@@ -616,7 +724,7 @@ function createConversionNotice(notice, onDismiss) {
     return bar;
 }
 
-function createSequencesControl(game, index, formatInfo, onSequenceTrial, onAutoConvert) {
+function createSequencesControl(game, index, formatInfo, onSequenceTrial, onAutoConvert, onPreviewConvert) {
     if (!onSequenceTrial) return { sequencesControl: null, mappingPopover: null };
 
     const isExternal = formatInfo.format === 'external';
@@ -667,10 +775,13 @@ function createSequencesControl(game, index, formatInfo, onSequenceTrial, onAuto
         if (!mappingPopover) return;
         const willOpen = typeof forceOpen === 'boolean' ? forceOpen : mappingPopover.classList.contains('hidden');
         mappingPopover.classList.toggle('hidden', !willOpen);
+        if (!willOpen && typeof mappingPopover._resetMappingPopover === 'function') {
+            mappingPopover._resetMappingPopover();
+        }
         infoBtn.setAttribute('aria-expanded', String(willOpen));
     };
 
-    mappingPopover = createMappingPopover(game, index, formatInfo, onAutoConvert, () => togglePopover(false));
+    mappingPopover = createMappingPopover(game, index, formatInfo, onAutoConvert, onPreviewConvert, () => togglePopover(false));
     infoBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         togglePopover();
@@ -683,7 +794,7 @@ function createSequencesControl(game, index, formatInfo, onSequenceTrial, onAuto
 function createGameCardActions(game, title, index, formatInfo, handlers) {
     const {
         onSelect, onMatchReport, onContinueCoding, onSequenceTrial,
-        onViewLog, onAppendXml, onAutoConvert, onRestoreOriginal, onRename, onDelete
+        onViewLog, onAppendXml, onAutoConvert, onPreviewConvert, onRestoreOriginal, onRename, onDelete
     } = handlers;
     const isExternal = formatInfo.format === 'external';
 
@@ -699,7 +810,7 @@ function createGameCardActions(game, title, index, formatInfo, handlers) {
     }) : null;
 
     const { sequencesControl, mappingPopover } = createSequencesControl(
-        game, index, formatInfo, onSequenceTrial, onAutoConvert
+        game, index, formatInfo, onSequenceTrial, onAutoConvert, onPreviewConvert
     );
 
     const openGroup = [
@@ -751,6 +862,7 @@ export const createGameCard = ({
     onViewLog,
     onAppendXml,
     onAutoConvert,
+    onPreviewConvert = null,
     onRestoreOriginal,
     conversionNotice = null,
     onDismissConversionNotice = null
@@ -764,7 +876,7 @@ export const createGameCard = ({
     const gameDetails = createGameCardDetails(game, displayInfo, formatInfo, onSelect);
     const { actions, mappingPopover } = createGameCardActions(game, displayInfo.title, index, formatInfo, {
         onSelect, onMatchReport, onContinueCoding, onSequenceTrial,
-        onViewLog, onAppendXml, onAutoConvert, onRestoreOriginal, onRename, onDelete
+        onViewLog, onAppendXml, onAutoConvert, onPreviewConvert, onRestoreOriginal, onRename, onDelete
     });
     const noticeEl = createConversionNotice(conversionNotice, onDismissConversionNotice);
 
