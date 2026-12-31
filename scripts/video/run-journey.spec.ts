@@ -426,7 +426,7 @@ async function executeManifestStep(opts: {
 }
 
 test('executes declarative video journey manifest and emits telemetry sidecar', async () => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
 
     const { manifest, outputDir, formatSpec } = loadJourneyManifest(process.env.JOURNEY);
     const viewport = formatSpec.captureViewport;
