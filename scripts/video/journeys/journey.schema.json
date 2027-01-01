@@ -89,15 +89,49 @@
         "required": ["selector", "stepTitle", "caption", "narration", "zoom", "postHoldMs"],
         "properties": {
           "selector": { "type": "string" },
+          "action": { "type": "string", "enum": ["click", "select", "fill", "focus"] },
+          "value": { "type": "string" },
           "stepTitle": { "type": "string" },
           "calloutBadge": { "type": "string" },
           "caption": { "type": "string" },
           "narration": { "type": "string" },
           "zoom": { "type": "number" },
+          "scrollIntoView": {
+            "oneOf": [
+              { "type": "boolean" },
+              { "type": "string", "enum": ["top", "center", "start", "nearest"] }
+            ]
+          },
+          "scrollOffsetPx": { "type": "number" },
+          "glideMs": { "type": "number" },
           "preClickHoldMs": { "type": "number" },
           "postHoldMs": { "type": "number" },
           "keepHighlightAfterClick": { "type": "boolean" },
-          "waitForSelectorAfter": { "type": "string" }
+          "waitForSelectorAfter": { "type": "string" },
+          "followUpActions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["selector"],
+              "properties": {
+                "selector": { "type": "string" },
+                "action": { "type": "string", "enum": ["click", "select", "fill", "focus"] },
+                "value": { "type": "string" },
+                "calloutBadge": { "type": "string" },
+                "scrollIntoView": {
+                  "oneOf": [
+                    { "type": "boolean" },
+                    { "type": "string", "enum": ["top", "center", "start", "nearest"] }
+                  ]
+                },
+                "scrollOffsetPx": { "type": "number" },
+                "glideMs": { "type": "number" },
+                "preClickHoldMs": { "type": "number" },
+                "keepHighlightAfterClick": { "type": "boolean" },
+                "waitForSelectorAfter": { "type": "string" }
+              }
+            }
+          }
         }
       }
     }

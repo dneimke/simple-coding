@@ -310,13 +310,15 @@ const SingleTargetBox: React.FC<{
     const tint = isPayoff ? 'rgba(16, 185, 129, 0.09)' : 'rgba(245, 158, 11, 0.14)';
 
     const ny = (target.y + target.height / 2) / viewportHeight;
-    const pillHeight = 36;
-    const pillEstWidth = Math.max(180, target.calloutBadge.length * 11.2);
+    const pillHeight = 38;
+    const pillEstWidth = Math.max(180, target.calloutBadge.length * 10.6);
     const pillLeft = clamp(bx + bw / 2 - pillEstWidth / 2, 16, screenW - pillEstWidth - 16);
+    const fitsBelow = by + bh + 12 + pillHeight <= screenH - 12;
+    const fitsAbove = by - pillHeight - 12 >= 12;
     const pillTop =
-        ny > 0.72
-            ? Math.max(16, by - 162)
-            : Math.min(screenH - pillHeight - 16, by + bh + 12);
+        (ny > 0.72 || !fitsBelow) && fitsAbove
+            ? Math.max(12, by - pillHeight - 12)
+            : Math.min(screenH - pillHeight - 12, by + bh + 12);
 
     return (
         <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity }}>
