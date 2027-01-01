@@ -426,7 +426,7 @@ async function executeManifestStep(opts: {
 }
 
 test('executes declarative video journey manifest and emits telemetry sidecar', async () => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
 
     const { manifest, outputDir, formatSpec } = loadJourneyManifest(process.env.JOURNEY);
     const viewport = formatSpec.captureViewport;
@@ -473,21 +473,30 @@ test('executes declarative video journey manifest and emits telemetry sidecar', 
                     localStorage.setItem('fieldHockeyGames_v1', JSON.stringify(seed.savedGames));
                 }
 
-                const elapsedMs = Math.max(0, Number(seed.clockSeconds ?? 0) * 1000);
-                const isRunning = seed.isRunning !== false;
+                const hasActiveDraft =
+                    (Array.isArray(seed.events) && seed.events.length > 0) ||
+                    Number(seed.clockSeconds ?? 0) > 0 ||
+                    seed.isRunning === true;
 
-                localStorage.setItem(
-                    'fieldHockeyCaptureDraft_v1',
-                    JSON.stringify({
-                        events: Array.isArray(seed.events) ? seed.events : [],
-                        elapsedTime: elapsedMs,
-                        runningSince: isRunning ? Date.now() : null,
-                        teams,
-                        activeZone: String(seed.activeZone ?? '1'),
-                        selectedTeam: Number(seed.selectedTeam ?? 1),
-                        updatedAt: Date.now()
-                    })
-                );
+                if (hasActiveDraft) {
+                    const elapsedMs = Math.max(0, Number(seed.clockSeconds ?? 0) * 1000);
+                    const isRunning = seed.isRunning !== false;
+
+                    localStorage.setItem(
+                        'fieldHockeyCaptureDraft_v1',
+                        JSON.stringify({
+                            events: Array.isArray(seed.events) ? seed.events : [],
+                            elapsedTime: elapsedMs,
+                            runningSince: isRunning ? Date.now() : null,
+                            teams,
+                            activeZone: String(seed.activeZone ?? '1'),
+                            selectedTeam: Number(seed.selectedTeam ?? 1),
+                            updatedAt: Date.now()
+                        })
+                    );
+                } else {
+                    localStorage.removeItem('fieldHockeyCaptureDraft_v1');
+                }
             }, manifest.seedState);
         }
 

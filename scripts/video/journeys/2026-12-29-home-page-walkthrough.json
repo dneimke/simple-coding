@@ -1,0 +1,259 @@
+{
+  "$schema": "./journey.schema.json",
+  "id": "2026-12-29-home-page-walkthrough",
+  "title": "Matches Home Page",
+  "subtitle": "Coding Modes, Match Row States & Overflow Menu",
+  "format": "portrait-desktop",
+  "url": "/index.html#saved-games",
+  "seedState": {
+    "teams": [
+      { "code": "FIRE", "color": "red" },
+      { "code": "TIGERS", "color": "yellow" }
+    ],
+    "savedGames": [
+      {
+        "id": "sample-full-zones",
+        "name": "FIRE vs TIGERS",
+        "teams": "FIRE vs TIGERS",
+        "teamColors": ["red", "yellow"],
+        "competition": "H1M",
+        "timestamp": "2026-10-20T10:00:00.000Z",
+        "events": [
+          { "event": "FIRE BS1", "timeMs": 45000, "isTeam1": true, "lead": 3, "lag": 7 },
+          { "event": "FIRE BW2", "timeMs": 95000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "TIGERS A25E", "timeMs": 120000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "FIRE CE", "timeMs": 310000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE GOAL", "timeMs": 615000, "isTeam1": true, "lead": 5, "lag": 10, "favorite": true },
+          { "event": "TIGERS BW1", "timeMs": 940000, "isTeam1": false, "lead": 3, "lag": 5 },
+          { "event": "FIRE SHOT", "timeMs": 1420000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "FIRE PC", "timeMs": 2050000, "isTeam1": true, "lead": 6, "lag": 8 }
+        ]
+      },
+      {
+        "id": "sample-partial",
+        "name": "NSW vs VIC",
+        "teams": "NSW vs VIC",
+        "teamColors": ["sky", "navy"],
+        "competition": "PLM",
+        "metadata": {
+          "xmlFileName": "nsw-vic-export.xml"
+        },
+        "timestamp": "2026-10-18T14:30:00.000Z",
+        "events": [
+          { "event": "NSW A25E", "timeMs": 30000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "NSW CE", "timeMs": 38000, "isTeam1": true, "lead": 4, "lag": 6 },
+          { "event": "VIC TURNOVER", "timeMs": 72000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "VIC PRESS_WIN", "timeMs": 115000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "NSW FREE_HIT", "timeMs": 150000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "VIC CIRCLE_DEF", "timeMs": 200000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "NSW RESTART", "timeMs": 240000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "NSW GOAL", "timeMs": 285000, "isTeam1": true, "lead": 5, "lag": 10 }
+        ]
+      },
+      {
+        "id": "sample-external",
+        "name": "QLD vs WA",
+        "teams": "QLD vs WA",
+        "teamColors": ["maroon", "black"],
+        "competition": "H1W",
+        "metadata": {
+          "xmlFileName": "hudl-qld-wa.xml"
+        },
+        "timestamp": "2026-10-15T18:15:00.000Z",
+        "events": [
+          { "event": "QLD ATTACK_BUILD", "timeMs": 25000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "QLD PENALTY_AREA", "timeMs": 42000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "WA COUNTER_RUN", "timeMs": 88000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "QLD KEEPER_SAVE", "timeMs": 96000, "isTeam1": true, "lead": 5, "lag": 5 },
+          { "event": "WA SIDELINE_IN", "timeMs": 135000, "isTeam1": false, "lead": 5, "lag": 5 },
+          { "event": "QLD LONG_CORNER", "timeMs": 190000, "isTeam1": true, "lead": 5, "lag": 5 }
+        ]
+      }
+    ]
+  },
+  "hookNarration": "The Matches home page is your hub for live coding, video tagging, importing files, and review.",
+  "hookCaption": "One hub for every coding mode.",
+  "outroNarration": "Start live, tag video, or import—your whole workflow starts here.",
+  "outroCaption": "Built for match-day speed.",
+  "outro": {
+    "focusSelector": "#saved-games-view",
+    "stepTitle": "✓ Matches Hub",
+    "calloutBadge": "✓ READY TO CODE",
+    "caption": "Every match, ready to review.",
+    "zoom": 1.0,
+    "postHoldMs": 550
+  },
+  "steps": [
+    {
+      "selector": "#startLiveMatchButton",
+      "action": "focus",
+      "stepTitle": "1 · Top CTAs",
+      "calloutBadge": "1 · LIVE MATCH",
+      "caption": "Live Match or Tag Video.",
+      "narration": "Start with two coding modes: Live Match gives you a real-time sideline stopwatch, while Tag Video codes game film at up to double speed.",
+      "zoom": 1.0,
+      "preClickHoldMs": 3600,
+      "postHoldMs": 520,
+      "followUpActions": [
+        {
+          "selector": "#codeFromVideoButton",
+          "action": "focus",
+          "calloutBadge": "1 · TAG VIDEO",
+          "preClickHoldMs": 3600,
+          "keepHighlightAfterClick": true
+        }
+      ]
+    },
+    {
+      "selector": "#savedGamesSearchInput",
+      "action": "focus",
+      "stepTitle": "2 · Toolbar",
+      "calloutBadge": "2 · SEARCH MATCHES",
+      "caption": "Search, sync, or import matches.",
+      "narration": "Filter with Search, sync across devices with Cloud Sync, or open Import to load a Sportscode file or build a Match Report directly.",
+      "zoom": 1.0,
+      "preClickHoldMs": 1100,
+      "postHoldMs": 550,
+      "followUpActions": [
+        {
+          "selector": "#cloudSyncButton",
+          "action": "focus",
+          "calloutBadge": "2 · CLOUD SYNC",
+          "preClickHoldMs": 1400
+        },
+        {
+          "selector": "#createMatchDropdownButton",
+          "action": "click",
+          "calloutBadge": "2 · IMPORT MENU",
+          "preClickHoldMs": 350,
+          "waitForSelectorAfter": "#createMatchMenu"
+        },
+        {
+          "selector": "#createMatchMenu",
+          "action": "focus",
+          "calloutBadge": "2 · IMPORT OPTIONS",
+          "scrollIntoView": "center",
+          "scrollOffsetPx": 40,
+          "preClickHoldMs": 3600,
+          "keepHighlightAfterClick": true
+        },
+        {
+          "selector": "#createMatchDropdownButton",
+          "action": "click",
+          "calloutBadge": "2 · CLOSE MENU",
+          "preClickHoldMs": 200
+        }
+      ]
+    },
+    {
+      "selector": "#savedGamesList .saved-game-card:nth-of-type(1)",
+      "action": "focus",
+      "stepTitle": "3 · Full Zones",
+      "calloutBadge": "3 · READY ROW",
+      "caption": "Full zones: ready for review.",
+      "narration": "Full zones rows include pitch locations so Review and Key Sequences are ready immediately. Basic tags tracks events without zones.",
+      "zoom": 1.0,
+      "scrollIntoView": "center",
+      "scrollOffsetPx": 40,
+      "postHoldMs": 520,
+      "keepHighlightAfterClick": true
+    },
+    {
+      "selector": "#savedGamesList .saved-game-card:nth-of-type(2)",
+      "action": "focus",
+      "stepTitle": "4 · Row States",
+      "calloutBadge": "4 · PARTIALLY MAPPED",
+      "caption": "Automatic format status badges.",
+      "narration": "Partially mapped keeps Key Sequences open for recognized tags. External format pauses Key Sequences and Match report until labels are aligned.",
+      "zoom": 1.0,
+      "scrollIntoView": "center",
+      "scrollOffsetPx": 40,
+      "preClickHoldMs": 3600,
+      "postHoldMs": 550,
+      "followUpActions": [
+        {
+          "selector": "#savedGamesList .saved-game-card:nth-of-type(3)",
+          "action": "focus",
+          "calloutBadge": "4 · EXTERNAL FORMAT",
+          "scrollIntoView": "center",
+          "scrollOffsetPx": 40,
+          "preClickHoldMs": 4200,
+          "keepHighlightAfterClick": true
+        }
+      ]
+    },
+    {
+      "selector": "#savedGamesList .saved-game-card:nth-of-type(3) .saved-game-info-btn",
+      "action": "click",
+      "stepTitle": "5 · Auto-Convert",
+      "calloutBadge": "5 · INFO ICON",
+      "caption": "Auto-convert external labels.",
+      "narration": "Tap the info icon to check coverage, then hit Auto-Convert Events to align common export labels automatically.",
+      "zoom": 1.0,
+      "scrollIntoView": "center",
+      "scrollOffsetPx": 40,
+      "postHoldMs": 550,
+      "waitForSelectorAfter": "#savedGamesList .saved-game-card:nth-of-type(3) .saved-game-mapping-popover",
+      "followUpActions": [
+        {
+          "selector": "#savedGamesList .saved-game-card:nth-of-type(3) .saved-game-mapping-popover",
+          "action": "focus",
+          "calloutBadge": "5 · AUTO-CONVERT EVENTS",
+          "scrollIntoView": "center",
+          "scrollOffsetPx": 40,
+          "preClickHoldMs": 4500,
+          "keepHighlightAfterClick": true
+        },
+        {
+          "selector": "#savedGamesList .saved-game-card:nth-of-type(3) .saved-game-mapping-close",
+          "action": "click",
+          "calloutBadge": "5 · CLOSE POPOVER",
+          "preClickHoldMs": 200
+        }
+      ]
+    },
+    {
+      "selector": "#savedGamesList .saved-game-card:nth-of-type(1) .saved-game-more > button[aria-haspopup=\"menu\"]",
+      "action": "click",
+      "stepTitle": "6 · Row Menu",
+      "calloutBadge": "6 · MORE ACTIONS",
+      "caption": "Open, data & manage actions.",
+      "narration": "The three-dot menu groups actions into Open—Continue coding, Match report, and View log—Data—Import and Export events, plus restore after a conversion—and Manage—Edit match and Delete.",
+      "zoom": 1.0,
+      "scrollIntoView": "start",
+      "scrollOffsetPx": 60,
+      "postHoldMs": 600,
+      "waitForSelectorAfter": "#savedGamesList .saved-game-card:nth-of-type(1) .saved-game-menu",
+      "followUpActions": [
+        {
+          "selector": "#savedGamesList .saved-game-card:nth-of-type(1) .saved-game-menu",
+          "action": "focus",
+          "calloutBadge": "6 · OPEN, DATA & MANAGE",
+          "scrollIntoView": "center",
+          "scrollOffsetPx": 30,
+          "preClickHoldMs": 8500,
+          "keepHighlightAfterClick": true
+        },
+        {
+          "selector": "#savedGamesList .saved-game-card:nth-of-type(1) .saved-game-more > button[aria-haspopup=\"menu\"]",
+          "action": "click",
+          "calloutBadge": "6 · CLOSE MENU",
+          "preClickHoldMs": 200
+        }
+      ]
+    },
+    {
+      "selector": "#saved-games-view",
+      "action": "focus",
+      "stepTitle": "7 · Full Hub",
+      "calloutBadge": "7 · COMPLETE WORKFLOW",
+      "caption": "Every match, ready to review.",
+      "narration": "Live, video, or imported—every match lives right here, ready to review and share.",
+      "zoom": 1.0,
+      "scrollIntoView": "start",
+      "scrollOffsetPx": 0,
+      "postHoldMs": 520,
+      "keepHighlightAfterClick": true
+    }
+  ]
+}
